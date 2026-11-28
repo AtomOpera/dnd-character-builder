@@ -1,0 +1,64 @@
+export const ABILITIES = [
+  { id: 'str', name: 'Strength', short: 'STR', description: 'Physical power' },
+  { id: 'dex', name: 'Dexterity', short: 'DEX', description: 'Agility & reflexes' },
+  { id: 'con', name: 'Constitution', short: 'CON', description: 'Stamina & resilience' },
+  { id: 'int', name: 'Intelligence', short: 'INT', description: 'Logical ability' },
+  { id: 'wis', name: 'Wisdom', short: 'WIS', description: 'Instinct & willpower' },
+  { id: 'cha', name: 'Charisma', short: 'CHA', description: 'Appeal & presence' },
+];
+
+export const ANCESTRIES = [
+  { id: 'dwarf', name: 'Dwarf', icon: 'mountain', benefit: '+1 HP per level' },
+  { id: 'elf', name: 'Elf', icon: 'leaf', benefit: 'Extra cantrip · keen senses' },
+  { id: 'halfling', name: 'Halfling', icon: 'clover', benefit: 'Reroll a 1 · hide in cover' },
+  { id: 'human', name: 'Human', icon: 'sun', benefit: '+1 proficiency die at level 1' },
+  { id: 'other', name: 'Other', icon: 'sparkles', benefit: 'Write your own ancestry' },
+];
+
+export const CLASSES = [
+  { id: 'barbarian', name: 'Barbarian', group: 'Martials', icon: 'axe', hp: 12, armor: 'barbarian', focus: 'STR · CON', description: 'Raw strength. Natural resilience.', features: [], legacy: '' },
+  { id: 'fighter', name: 'Fighter', group: 'Martials', icon: 'swords', hp: 10, armor: 'medium', focus: 'STR or DEX', description: 'Versatile weapons. Steady defense.', features: [{ level: 1, text: 'Self-heal: 1d10 + level HP, once per turn, 3/day.' }, { level: 1, text: 'Fighting style: +2 ranged attack, +2 one-handed damage, or +1 AC.' }, { level: 2, text: 'Action Surge.' }] },
+  { id: 'paladin', name: 'Paladin', group: 'Martials', icon: 'shield', hp: 10, armor: 'medium', focus: 'STR · CHA', description: 'A shield, a promise, a little magic.', features: [{ level: 1, text: 'Lay on Hands.' }, { level: 1, text: '5.5e: 2 spells. Spell names are not specified in the table.' }, { level: 2, text: 'Fighting style.' }] },
+  { id: 'ranger', name: 'Ranger', group: 'Martials', icon: 'bow', hp: 10, armor: 'medium', focus: 'DEX · WIS', description: 'A keen eye. A practiced hunter.', features: [{ level: 1, text: '5.5e: Hunter’s Mark, 2/day.' }, { level: 1, text: '5.5e: 2 spells. Spell names are not specified in the table.' }, { level: 2, text: 'Fighting style.' }] },
+  { id: 'rogue', name: 'Rogue', group: 'Martials', icon: 'dagger', hp: 8, armor: 'light', focus: 'DEX', description: 'Quick hands. Perfect timing.', features: [{ level: 1, text: '+1d6 damage when attacking.' }, { level: 1, text: 'Thieving and +3 proficiency dice.' }, { level: 2, text: 'Cunning Action.' }] },
+  { id: 'bard', name: 'Bard', group: 'Casters', icon: 'music', hp: 8, armor: 'light', casting: 'cha', focus: 'CHA · DEX', description: 'A little charm goes a long way.', chooseCantrip: true, cantrips: ['Mage Hand', 'Minor Illusion'], spellCount: 2, spells: ['Detect Magic', 'Dissonant Whispers', 'Healing Word', 'Silent Image'], features: [{ level: 1, text: '3 inspiration dice.' }, { level: 1, text: 'Healing Word: 2d4 + CHA.' }], legacy: '5e: crossbow damage 1d8 + DEX; dagger damage 1d4 + DEX. The table’s 5.5e option is True Strike (1d8 + CHA).' },
+  { id: 'cleric', name: 'Cleric', group: 'Casters', icon: 'sun', hp: 8, armor: 'medium', casting: 'wis', focus: 'WIS', description: 'Guidance, healing, and conviction.', cantrips: ['Guidance', 'Thaumaturgy'], spellCount: 2, spells: ['Bless', 'Cure Wounds', 'Detect Magic', 'Healing Word'], features: [{ level: 1, text: 'Healing Word: 2d4 + WIS.' }, { level: 2, text: 'Channel Divinity, 2/day.' }] },
+  { id: 'druid', name: 'Druid', group: 'Casters', icon: 'leaf', hp: 8, armor: 'druid', casting: 'wis', focus: 'WIS', description: 'Wild magic. A natural connection.', cantrips: ['Guidance', 'Shape Water'], spellCount: 2, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'], features: [{ level: 1, text: 'Wild Shape and Wild Companion (level not specified in the table).' }, { level: 1, text: 'Healing Word: 2d4 + WIS.' }], legacy: 'The source says “AC 5e 2 + DEX, +2 with shield”. This is ambiguous. Enter an armor base with your DM to calculate AC.' },
+  { id: 'warlock', name: 'Warlock', group: 'Casters', icon: 'flame', hp: 8, armor: 'light', casting: 'cha', focus: 'CHA', description: 'A pact with something powerful.', chooseCantrip: true, cantrips: ['Mage Hand', 'Minor Illusion'], spellCount: 2, spells: ['Armor of Agathys', 'Detect Magic', 'Hex', 'Hellish Rebuke'], features: [{ level: 1, text: '5.5e: Familiar+. 5e: no invocations.' }, { level: 2, text: '1 extra spell slot and 2 invocations.' }, { level: 2, text: '5.5e: Magical Cunning. 5e: no familiar until level 3.' }], legacy: '5e: Eldritch Blast deals 1d10, adding CHA after level 1. The 5.5e attack in the table is True Strike (1d8 + CHA). The source lists four spells despite saying “2 of 2”; this builder lets you choose two of those four.' },
+  { id: 'wizard', name: 'Wizard', group: 'Casters', icon: 'book', hp: 6, armor: 'wizard', casting: 'int', focus: 'INT', description: 'Curiosity is its own kind of magic.', cantrips: ['Mage Hand', 'Minor Illusion'], spellCount: 3, spells: ['Detect Magic', 'False Life', 'Find Familiar', 'Mage Armor', 'Shield', 'Silent Image'], features: [{ level: 1, text: 'False Life: 5.5e 2d4 + 4; 5e 1d4 + 4.' }, { level: 2, text: 'Scholar / school tradition.' }], legacy: '5e: attack with DEX, crossbow 1d8 + DEX or dagger 1d4 + DEX. In 5.5e, True Strike uses INT and deals 1d8 + INT. Mage Armor changes AC from 10 + DEX to 13 + DEX.' },
+];
+
+export const WEAPONS = {
+  longsword: { id: 'longsword', name: 'Longsword', ability: 'str', dice: '1d8', melee: true },
+  rapier: { id: 'rapier', name: 'Rapier', ability: 'dex', dice: '1d8', melee: true },
+  trident: { id: 'trident', name: 'Trident', ability: 'str', dice: '1d8', ranged: true },
+  longbow: { id: 'longbow', name: 'Longbow', ability: 'dex', dice: '1d8', ranged: true, twoHanded: true },
+  greatsword: { id: 'greatsword', name: 'Greatsword', ability: 'str', dice: '2d6', melee: true, twoHanded: true },
+  crossbow: { id: 'crossbow', name: 'Crossbow', ability: 'dex', dice: '1d8', ranged: true, twoHanded: true },
+  dualblades: { id: 'dualblades', name: 'Dual scimitars / shortswords', ability: 'dex', dice: '2d6', melee: true, twoHanded: true },
+  dagger: { id: 'dagger', name: 'Dagger', ability: 'dex', dice: '1d4', melee: true },
+  truestrike: { id: 'truestrike', name: 'True Strike', ability: 'casting', dice: '1d8', spell: true },
+  tollthedead: { id: 'tollthedead', name: 'Toll the Dead', ability: 'wis', dice: '1d12', save: true, spell: true },
+  shillelagh: { id: 'shillelagh', name: 'Shillelagh', ability: 'wis', dice: '1d8', melee: true, spell: true },
+  eldritchblast: { id: 'eldritchblast', name: 'Eldritch Blast', ability: 'cha', dice: '1d10', spell: true },
+  firebolt: { id: 'firebolt', name: 'Fire Bolt', ability: 'int', dice: '1d10', spell: true },
+};
+
+export const STYLES = [
+  { id: 'dueling', name: 'Dueling', description: '+2 one-handed weapon damage' },
+  { id: 'archery', name: 'Archery', description: '+2 ranged attack' },
+  { id: 'defense', name: 'Defense', description: '+1 armor class' },
+];
+
+export function weaponsFor(character) {
+  if (character.classId === 'rogue') return ['rapier', 'crossbow', 'dualblades'];
+  const characterClass = CLASSES.find(c => c.id === character.classId);
+  if (characterClass.group === 'Martials') return ['longsword', 'rapier', 'trident', 'longbow', 'greatsword'];
+  const options = ['dagger', 'crossbow'];
+  if (character.edition === '5.5e' && ['bard', 'warlock', 'wizard'].includes(character.classId)) options.push('truestrike');
+  if (['cleric', 'warlock', 'wizard'].includes(character.classId)) options.push('tollthedead');
+  if (character.classId === 'druid') options.push('shillelagh');
+  if (character.classId === 'warlock') options.push('eldritchblast');
+  if (character.classId === 'wizard') options.push('firebolt');
+  return options;
+}

@@ -1,0 +1,141 @@
+D&D 5.5 · CHARACTER SHEET			
+CHARACTER			
+Write your character’s name and level, assign ability bonuses, then choose an ancestry and class below. Your class and playstyle determine which abilities to prioritise. For example melee attacks str, ranged dex			
+Name		Level	
+ABILITIES			
+Assign ability bonuses and penalties totalling +6, with a maximum of +3 per ability (e.g. +3, +3, +2, −1, −1, 0)			
+Ability	Score	Ability	Score
+"STR
+Physical power"		"INT
+Logical ability"	
+"DEX
+Agility, reflexes"		"WIS
+Instinct, willpower"	
+"CON
+Stamina, resilience"		"CHA
+Appeal, presence"	
+"Ability against DC, attack against AC. To simplify, if players have enough time and resources, they will succeed in any task. Roll only when a task is risky, urgent, or/and requires specific training.
+Roll D20 + ability when: 
+• Time Pressure: There is urgency (like an approaching danger).
+• Skill Required: The task demands a specific training, talent, or class ability.
+• Negative Consequence: Failing the action has a real, harmful impact or risk."			
+ANCESTRY			
+🔲 Dwarf	 +1 hp per level		
+🔲 Elf	 +1 cantrip; keen senses		
+🔲 Halfling	 Reroll a 1 once per turn; can hide while obscured		
+🔲 Human	 1 extra proficiency die at level 1		
+🔲 Other			
+CLASS			
+Martials			
+"Martial classes can use shields and all types of weapons (except Rogues), making them very versatile. All their weapons deal 1d8 + STR or DEX damage. Rogues cannot use shields and are limited to a rapier for melee attacks (1d8, DEX) and a crossbow for ranged attacks (1d8, DEX, two-handed). Other martial classes can choose from a wide variety of weapons, including:
+Melee (STR): Longsword
+Melee (DEX): Rapier
+Ranged (STR): Trident
+Ranged (DEX, 2H): Longbow
+When not using a shield, all martial classes except Rogues can wield a greatsword (2d6 + STR). Rogues can instead dual-wield scimitars or shortswords (2d6 + DEX). Although this normally requires two attacks, they are combined into one for simplicity, still preventing the Rogue from taking any additional ""bonus actions"". For simplicity, these weapons have been selected to maximise damage, although other options exist."			
+"🔲 Barbarian 
+HP 12+con
+AC 10+con+dex +2 with shield
+ATK 2+dex or str+1d20
+DMG 1d8+dex or str"		"
+HP 12+(con x lvl) +7
+AC 10+con+dex +2 with shield
+ATK 2+dex or str
+DMG 1d8+dex or str
+"	
+"🔲 Fighter (main str or dex)
+HP 10+con
+AC 13+dex (max 2) +2 with shield
+ATK 2+dex or str+1d20
+DMG 1d8+dex or str"		"lvl1:
+* Self-heal 1d10+lvl HP 1/turn 3/day 
+* +2 ranged attack or +2 one handed weapon dmg or +1 def
+lvl 2:
+* action surge"	
+"🔲 Paladin
+HP 10+con
+AC 13+dex (max 2) +2 with shield
+ATK 2+dex or str+1d20
+DMG 1d8+dex or str"		"lvl 1:
+* Lay on hands
+* 5.5e 2 spells
+lvl 2:
+* fighting style
+"	
+"🔲 Ranger
+HP 10+con
+AC 13+dex (max 2) +2 with shield
+ATK 2+dex or str+1d20
+DMG 1d8+dex or str"		"lv1: 
+* 5.5e Hunters mark x2/day
+* 5.5e 2 spells
+lvl2:
+* fighting style
+"	
+"🔲 Rogue (main dex)
+HP 8+con
+AC 12+dex
+ATK 2+dex+1d20
+DMG 1d8+dex"		"lv1: 
+* +1d6 dmg when attacking
+* Thieving
+* +3 proficiency dice 
+lvl2:
+* cunning action"	
+Casters			
+Caster classes can only use simple weapons: a dagger for melee attacks (1d4, DEX, throwable) and a crossbow for ranged attacks (1d8, DEX, two-handed). Before level 5, these weapons often match or outperform cantrip damage, so they’ve been chosen for simplicity. STR-based weapons are excluded, as STR is typically a dump stat for most casters. However, when DEX is below +2 or in certain situations, cantrips can match or exceed weapon damage. For this reason, some casters have alternative damage options when beneficial, such as Toll the Dead (1d8/1d12), Fire Bolt (1d10), or Eldritch Blast (1d10, or 1d10 + CHA after level 1). Some casters also have access to True Strike in D&D 5.5e, which remains an effective damage option at all levels. Since casters generally gain an additional cantrip at level 4, damage cantrips can usually be postponed until then, just before their damage increases at level 5 and typically surpasses weapon damage. True Strike is the exception, as it can be worth taking from level 1 when available.			
+"🔲 Bard 
+HP 8+con
+AC 12+dex
+ATK 2+dex or cha+1d20
+DMG 1d8+cha (true strike)
+DMG 5e 1d8+dex (melee: 1d4+dex)"		"Mage Hand or Minor Illusion
+
+3 inspiration dice 
+
+2of4 known spells: Detect Magic, Dissonant Whispers, Healing Word (2d4+cha), Silent Image "	
+"🔲 Cleric (main wis)
+HP 8+con
+AC 13+dex (max 2) +2 with shield
+ATK 2+dex+1d20
+DMG 1d8+dex (melee: 1d4+dex or 1d12, wis save, toll the dead)
+"		"lvl 1:
+* Guidance, Thaumaturgy
+* 2of4 known spells: Bless, Cure Wounds, Detect Magic, Healing Word (2d4+wis)
+lvl 2:
+* Channel divinity x2 a day"	
+"🔲 Druid (main wis)
+HP 8+con
+AC 5e 2+dex +2 with shield
+ATK 2+dex or wis+1d20
+DMG 1d8+dex (melee: 1d4+dex or 1d8+wis, Shillelagh)
+"		"Guidance, Shape water
+
+2of4 known spells: Entangle, Goodberry, Detect Magic, Healing Word (2d4+wis)
+
+Wild shape
+Wild Companion"	
+"🔲 Warlock 
+HP 8+con
+AC 12+dex
+ATK 2+dex or cha+1d20
+DMG 5.5e d8+cha (true strike)
+DMG 5e 1d10 (1d10+cha after lvl1) (melee: 1d4+dex or 1d12, wis sav, toll the dead)"		"lvl 1:
+* Mage Hand or Minor Illusion
+*5e 0 invocations  5.5e Familiar+
+* 2of2 known spells: Armor of Agathys, Detect Magic, Hex, Hellish Rebuke
+lvl 2: 
+* 1 extra spell slot
+* 5e 2 Invocations (no familiar until level 3)
+* 5.5e Magical cunning and 2 invocations"	
+"🔲 Wizard
+HP 6+con
+AC 10+dex or 13+dex with spell
+ATK 5.5e 2+int+1d20
+DMG 5.5e 1d8+int (true strike)
+ATK 5e 2+dex+1d20
+DMG 5e 1d8+dex (melee: 1d4+dex or 1d12, wis sav, toll the dead)"		"lvl 1:
+* Mage Hand, Minor Illusion
+* 3of6 known spells: Detect Magic, False Life 5e (1d4+4) 5.5e (2d4+4), Find Familiar, Mage Armor, Shield, Silent image
+lvl 2:
+* Scholar / school tradition"	
