@@ -9,13 +9,19 @@ npm install
 npm run dev
 ```
 
-Open the Local URL printed in the terminal (normally `http://127.0.0.1:5173`).
+Open the Local URL printed in the terminal (normally `http://127.0.0.1:5173/dnd-character-builder/`).
 
 ```sh
 npm run build   # production files in dist/
 npm run preview # preview the production build
 npm test        # character calculations and data validation
 ```
+
+## GitHub Pages
+
+The site is published at [atomopera.github.io/dnd-character-builder](https://atomopera.github.io/dnd-character-builder/).
+
+The workflow in `.github/workflows/pages.yml` installs dependencies, runs the calculation checks, builds with Vite, and deploys `dist/` whenever `main` changes. GitHub Pages must use **GitHub Actions** as its source. The Vite base path is `/dnd-character-builder/` so JavaScript, CSS, and the icon load from the repository’s Pages URL.
 
 ## Included
 
