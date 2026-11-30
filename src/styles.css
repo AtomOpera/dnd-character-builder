@@ -561,7 +561,7 @@ textarea::placeholder {
   gap: 4px 8px;
 }
 .choice-select-trigger .choice-option-meta {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 @media (max-width: 600px) {
@@ -600,7 +600,6 @@ textarea::placeholder {
   opacity: 0;
   pointer-events: none;
 }
-
 
 .choice-card > strong {
   font-size: 14px;

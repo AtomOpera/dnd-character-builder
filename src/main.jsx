@@ -144,22 +144,30 @@ function Icon({ name = "sparkles", size = 22, ...props }) {
   );
 }
 
-function Section({ icon, title, description, aside, children }) {
+function Section({ icon, title, description, aside, children } = {}) {
+  const hasText = Boolean(title || description);
+  const hasMainHeading = Boolean(icon || hasText);
+  const hasHeading = hasMainHeading || Boolean(aside);
+
   return (
     <section className="form-section">
-      {icon && title && description && (
+      {hasHeading && (
         <div className="section-heading">
-          <div className="section-heading-main">
-            {icon && (
-              <span className="section-icon">
-                <Icon name={icon} size={20} />
-              </span>
-            )}
-            <div>
-              <h2>{title}</h2>
-              {description && <p>{description}</p>}
+          {hasMainHeading && (
+            <div className="section-heading-main">
+              {icon && (
+                <span className="section-icon">
+                  <Icon name={icon} size={20} />
+                </span>
+              )}
+              {hasText && (
+                <div>
+                  {title && <h2>{title}</h2>}
+                  {description && <p>{description}</p>}
+                </div>
+              )}
             </div>
-          </div>
+          )}
           {aside}
         </div>
       )}
@@ -275,7 +283,7 @@ function ChoiceSelect({ label, value, onChange, describedBy, options }) {
         <Icon name={selected?.icon || "swords"} size={18} />
         <span className="choice-option-copy">
           <strong>{selected?.name || "Choose a class"}</strong>
-          {selected?.focus && <span>{selected.focus}</span>}
+          {selected?.focus && <span>· {selected.focus} ·</span>}
           <ClassChoiceDetails characterClass={selected} />
         </span>
         <Icon name="chevron" size={16} className={open ? "is-open" : ""} />
@@ -675,9 +683,52 @@ function App() {
             </Section>
 
             <Section
-              icon="sparkles"
-              title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
-              // description="Assign ability bonuses totalling +6. Maximum +3 each."
+            // icon="leaf"
+            // title="Choose an ancestry"
+            // description="Choose an ancestry and the traits that come with it."
+            >
+              <ChoiceSelect
+                label="Ancestry"
+                value={character.ancestry}
+                onChange={(ancestry) => update({ ancestry })}
+                describedBy="ancestry-detail"
+                options={ANCESTRIES}
+              />
+              <p id="ancestry-detail" className="choice-selection-detail">
+                {
+                  ANCESTRIES.find(
+                    (ancestry) => ancestry.id === character.ancestry,
+                  )?.benefit
+                }
+              </p>
+              {character.ancestry === "other" && (
+                <label className="field-label conditional-field">
+                  Your ancestry
+                  <input
+                    value={character.otherAncestry}
+                    maxLength={120}
+                    placeholder="A name for your roots"
+                    onChange={(e) => update({ otherAncestry: e.target.value })}
+                  />
+                </label>
+              )}
+              {character.ancestry === "elf" && (
+                <label className="field-label conditional-field">
+                  Extra elf cantrip
+                  <input
+                    value={character.elfCantrip}
+                    maxLength={120}
+                    placeholder="Choose a cantrip with your DM"
+                    onChange={(e) => update({ elfCantrip: e.target.value })}
+                  />
+                </label>
+              )}
+            </Section>
+
+            <Section
+              // icon="sparkles"
+              // title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
+              description="Assign ability bonuses and penalties totalling +6. Maximum +3 each."
               aside={
                 <span
                   className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
@@ -765,51 +816,8 @@ function App() {
             </Section>
 
             <Section
-              icon="leaf"
-              title="Choose an ancestry"
-              // description="Choose an ancestry and the traits that come with it."
-            >
-              <ChoiceSelect
-                label="Ancestry"
-                value={character.ancestry}
-                onChange={(ancestry) => update({ ancestry })}
-                describedBy="ancestry-detail"
-                options={ANCESTRIES}
-              />
-              <p id="ancestry-detail" className="choice-selection-detail">
-                {
-                  ANCESTRIES.find(
-                    (ancestry) => ancestry.id === character.ancestry,
-                  )?.benefit
-                }
-              </p>
-              {character.ancestry === "other" && (
-                <label className="field-label conditional-field">
-                  Your ancestry
-                  <input
-                    value={character.otherAncestry}
-                    maxLength={120}
-                    placeholder="A name for your roots"
-                    onChange={(e) => update({ otherAncestry: e.target.value })}
-                  />
-                </label>
-              )}
-              {character.ancestry === "elf" && (
-                <label className="field-label conditional-field">
-                  Extra elf cantrip
-                  <input
-                    value={character.elfCantrip}
-                    maxLength={120}
-                    placeholder="Choose a cantrip with your DM"
-                    onChange={(e) => update({ elfCantrip: e.target.value })}
-                  />
-                </label>
-              )}
-            </Section>
-
-            <Section
-              icon="swords"
-              title="Find your calling"
+              // icon="swords"
+              // title="Find your calling"
               description="Pick a class. Your sheet will take care of the numbers."
             >
               <div
@@ -850,11 +858,11 @@ function App() {
                 )}
               />
               <p id="class-detail" className="choice-selection-detail">
-                <strong>{currentClass.focus}</strong> ·{" "}
+                {/* <strong>{currentClass.focus}</strong> ·{" "} */}
                 {currentClass.description}
               </p>
               {currentClass.features.length > 0 && (
-                <details className="feature-details">
+                <details className="feature-details" open>
                   <summary>
                     Class features & level progression
                     <Icon name="chevron" size={16} />
