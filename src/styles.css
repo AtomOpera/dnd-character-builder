@@ -147,9 +147,23 @@ button {
 .page-intro {
   padding: 46px 0 35px;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: stretch;
   gap: 25px;
+}
+.page-intro-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.page-intro-controls .edition-switch {
+  font-size: 12px;
+  color: #918b82;
+}
+.page-intro-controls .save-status {
+  padding-bottom: 0;
 }
 .eyebrow {
   display: flex;
@@ -444,26 +458,127 @@ textarea::placeholder {
   color: #ad5b37;
 }
 
-/* Ancestry and class choices */
-.ancestry-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 9px;
-}
-.choice-card {
-  border: 1px solid #e6e1d8;
-  border-radius: 7px;
-  padding: 13px 11px 14px;
-  background: #fffefa;
+/* Ancestry and class dropdowns */
+.choice-select {
   position: relative;
-  cursor: pointer;
+}
+.choice-select-trigger {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  text-align: left;
+  border: 1px solid #dedbd5;
+  border-radius: 6px;
+  background: #fffefa;
+  color: #4a423a;
+}
+.choice-select-trigger:hover {
+  border-color: #bdb5ab;
+}
+.choice-select-trigger[aria-expanded="true"] {
+  border-color: #a97174;
+}
+.choice-select-trigger > svg:first-child,
+.choice-select-option > svg {
+  color: var(--wine);
+}
+.choice-select-trigger > svg:last-child {
+  margin-left: auto;
+  color: #8e877e;
+}
+.choice-select-trigger .is-open {
+  transform: rotate(180deg);
+}
+.choice-option-copy {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
+  gap: 3px;
   min-width: 0;
+}
+.choice-option-copy > strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.choice-option-copy > span {
+  color: #827364;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.choice-select-trigger .choice-option-copy {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+}
+.choice-option-focus {
+  display: inline-block;
+  margin-left: 8px;
+  color: #a07a5b;
+  font-size: 11px;
+  font-weight: 500;
+}
+.choice-select-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  background: #fffefa;
+  border: 1px solid #dedbd5;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #3823161a;
+}
+.choice-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.choice-select-option.active {
+  background: #f5f1ea;
+}
+.choice-select-option[aria-selected="true"] {
+  background: #fbf3ef;
+  color: var(--wine);
+}
+.choice-option-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.choice-select-trigger .choice-option-meta {
+  margin-left: auto;
+}
+
+@media (max-width: 600px) {
+  .choice-select-trigger .choice-option-meta {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+.choice-selection-detail {
+  margin: 9px 0 0;
+  color: #827364;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.choice-selection-detail > strong {
+  color: #a07a5b;
+  font-weight: 550;
 }
 .choice-card:hover {
   border-color: #b8a99b;
@@ -485,34 +600,8 @@ textarea::placeholder {
   opacity: 0;
   pointer-events: none;
 }
-.choice-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 11px;
-  gap: 5px;
-}
-.choice-icon {
-  display: flex;
-  color: #a59886;
-}
-.choice-card.selected .choice-icon {
-  color: var(--wine);
-}
-.radio-mark {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1px solid #dcd4ca;
-  display: grid;
-  place-items: center;
-  background: #fffefa;
-}
-.selected .radio-mark {
-  background: var(--wine);
-  color: white;
-  border-color: var(--wine);
-}
+
+
 .choice-card > strong {
   font-size: 14px;
   font-weight: 550;
@@ -564,11 +653,7 @@ textarea::placeholder {
   margin-left: 4px;
   opacity: 0.6;
 }
-.class-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 9px;
-}
+
 .class-focus {
   font-size: 10px;
   font-weight: 550;
@@ -1281,9 +1366,7 @@ textarea {
   .form-section {
     padding: 27px 28px;
   }
-  .choice-card {
-    padding: 15px 13px;
-  }
+
   .choice-description,
   .class-grid .choice-description {
     font-size: 12px;
@@ -1304,16 +1387,11 @@ textarea {
   .form-section {
     padding: 23px 21px;
   }
-  .ancestry-grid,
-  .class-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+
   .choice-description {
     font-size: 12px;
   }
-  .choice-card {
-    padding: 12px;
-  }
+
   .class-grid .choice-description {
     font-size: 12px;
   }
@@ -1330,8 +1408,6 @@ textarea {
     padding: 22px 20px 17px;
   }
   .page-intro {
-    flex-direction: column;
-    align-items: flex-start;
     gap: 12px;
   }
   .page-intro h1 {
@@ -1429,10 +1505,7 @@ textarea {
     margin: 23px 0 0;
     max-width: 400px;
   }
-  .ancestry-grid,
-  .class-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+
   .ability-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -1587,14 +1660,7 @@ textarea {
     padding: 5px 7px;
     margin-top: 1px;
   }
-  .ancestry-grid,
-  .class-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .choice-card {
-    padding: 11px 9px;
-  }
+
   .choice-card > strong {
     font-size: 14px;
   }
@@ -1605,16 +1671,12 @@ textarea {
   .class-focus {
     font-size: 9px;
   }
-  .choice-icon svg {
-    width: 21px;
-  }
+
   .radio-mark {
     width: 12px;
     height: 12px;
   }
-  .choice-top {
-    margin-bottom: 9px;
-  }
+
   .selected-class-note p {
     flex-direction: column;
     align-items: start;
@@ -1806,21 +1868,16 @@ textarea {
 .choice-card .choice-description {
   font-size: 12px;
 }
-.ancestry-grid,
-.class-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.choice-card {
-  padding: 14px;
-}
-.choice-top {
-  margin-bottom: 9px;
-}
 .choice-description {
   line-height: 1.6;
+  margin-top: 5px;
+}
+.class-grid .choice-description {
+  margin-top: 5px;
 }
 .class-focus {
   font-size: 12px;
+  margin-top: 5px;
 }
 .character-sheet {
   padding-left: 23px;
@@ -1887,13 +1944,7 @@ textarea {
   .eyebrow {
     font-size: 10px;
   }
-  .ancestry-grid,
-  .class-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .choice-card {
-    padding: 14px;
-  }
+
   .class-grid .choice-description {
     font-size: 12px;
   }

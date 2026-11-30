@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ABILITIES,
@@ -147,53 +147,175 @@ function Icon({ name = "sparkles", size = 22, ...props }) {
 function Section({ icon, title, description, aside, children }) {
   return (
     <section className="form-section">
-      <div className="section-heading">
-        <div className="section-heading-main">
-          <span className="section-icon">
-            <Icon name={icon} size={20} />
-          </span>
-          <div>
-            <h2>{title}</h2>
-            {description && <p>{description}</p>}
+      {icon && title && description && (
+        <div className="section-heading">
+          <div className="section-heading-main">
+            {icon && (
+              <span className="section-icon">
+                <Icon name={icon} size={20} />
+              </span>
+            )}
+            <div>
+              <h2>{title}</h2>
+              {description && <p>{description}</p>}
+            </div>
           </div>
+          {aside}
         </div>
-        {aside}
-      </div>
+      )}
       {children}
     </section>
   );
 }
 
-function ChoiceCard({
-  selected,
-  onChange,
-  name,
-  value,
-  icon,
-  title,
-  children,
-  className = "",
-}) {
+function ClassChoiceDetails({ characterClass }) {
+  if (!characterClass?.hp) return null;
+
   return (
-    <label className={`choice-card ${selected ? "selected" : ""} ${className}`}>
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        checked={selected}
-        onChange={onChange}
-      />
-      <span className="choice-top">
-        <span className="choice-icon">
-          <Icon name={icon} />
+    <span className="choice-option-meta">
+      <span>{characterClass.hp} + CON starting HP</span>
+    </span>
+  );
+}
+
+function ChoiceSelect({ label, value, onChange, describedBy, options }) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rootRef = useRef(null);
+  const listRef = useRef(null);
+  const listId = useId();
+  const selected = options.find((option) => option.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      listRef.current?.children[activeIndex]?.scrollIntoView({
+        block: "nearest",
+      });
+    }
+  }, [open, activeIndex]);
+
+  // Category changes close the list before its options change.
+  const optionKey = options.map((option) => option.id).join(",");
+  useEffect(() => setOpen(false), [optionKey]);
+
+  const showOptions = () => {
+    setActiveIndex(
+      Math.max(
+        0,
+        options.findIndex((option) => option.id === value),
+      ),
+    );
+    setOpen(true);
+  };
+  const choose = (option) => {
+    onChange(option.id);
+    setOpen(false);
+  };
+
+  function handleKeyDown(event) {
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      if (!open) {
+        showOptions();
+      } else {
+        setActiveIndex((index) => {
+          if (event.key === "Home") return 0;
+          if (event.key === "End") return options.length - 1;
+          return (
+            (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) %
+            options.length
+          );
+        });
+      }
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (open) choose(options[activeIndex]);
+      else showOptions();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    } else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey) {
+      const index = options.findIndex((option) =>
+        option.name.toLowerCase().startsWith(event.key.toLowerCase()),
+      );
+      if (index >= 0) {
+        event.preventDefault();
+        setActiveIndex(index);
+        setOpen(true);
+      }
+    }
+  }
+
+  return (
+    <div className="choice-select" ref={rootRef}>
+      <button
+        type="button"
+        className="choice-select-trigger"
+        role="combobox"
+        aria-label={label}
+        aria-describedby={describedBy}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined}
+        onClick={() => (open ? setOpen(false) : showOptions())}
+        onKeyDown={handleKeyDown}
+      >
+        <Icon name={selected?.icon || "swords"} size={18} />
+        <span className="choice-option-copy">
+          <strong>{selected?.name || "Choose a class"}</strong>
+          {selected?.focus && <span>{selected.focus}</span>}
+          <ClassChoiceDetails characterClass={selected} />
         </span>
-        <span className="radio-mark">
-          {selected && <Icon name="check" size={12} />}
-        </span>
-      </span>
-      <strong>{title}</strong>
-      {children}
-    </label>
+        <Icon name="chevron" size={16} className={open ? "is-open" : ""} />
+      </button>
+      {open && (
+        <ul
+          id={listId}
+          ref={listRef}
+          className="choice-select-menu"
+          role="listbox"
+          aria-label={label}
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={option.id === value}
+              className={`choice-select-option ${activeIndex === index ? "active" : ""}`}
+              onMouseEnter={() => setActiveIndex(index)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(option)}
+            >
+              <Icon name={option.icon} size={18} />
+              <span className="choice-option-copy">
+                <strong>
+                  {option.name}
+                  {option.focus && (
+                    <span className="choice-option-focus">{option.focus}</span>
+                  )}
+                </strong>
+                {option.benefit && <span>{option.benefit}</span>}
+                <ClassChoiceDetails characterClass={option} />
+              </span>
+              {option.id === value && <Icon name="check" size={16} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -247,9 +369,12 @@ function Summary({ character, stats, onExport }) {
               <Icon name="swords" size={15} />
               {weapon.save ? "Attack type" : "Attack bonus"}
             </span>
-            <strong className={weapon.save ? "text-stat" : ""}>
-              {weapon.save ? "WIS save" : signed(stats.attack)}
-              {!weapon.save && <small>+ D20</small>}
+            {/* <strong className={weapon.save ? "text-stat" : ""}> */}
+            <strong className="damage-stat">
+              {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
+              {weapon.save ? "WIS save" : stats.attack}
+              {/* {!weapon.save && <small>+ D20</small>} */}
+              {!weapon.save && "+D20"}
             </strong>
           </div>
           <div>
@@ -377,7 +502,9 @@ function App() {
     }
   });
   const [classGroup, setClassGroup] = useState(
-    () => CLASSES.find((c) => c.id === character.classId).group,
+    () =>
+      CLASSES.find((characterClass) => characterClass.id === character.classId)
+        .group,
   );
   const [saveStatus, setSaveStatus] = useState("Saved on this device");
   const [notice, setNotice] = useState("");
@@ -468,7 +595,11 @@ function App() {
       )
     ) {
       setCharacter(normaliseCharacter(DEFAULT_CHARACTER));
-      setClassGroup("Martials");
+      setClassGroup(
+        CLASSES.find(
+          (characterClass) => characterClass.id === DEFAULT_CHARACTER.classId,
+        ).group,
+      );
       setNotice("A fresh page for a new adventure.");
     }
   }
@@ -483,12 +614,12 @@ function App() {
             <span />THE NEXT CHAPTER IS YOURS
           </div> */}
             {/* <h1>Make your next <em>legend.</em></h1> */}
-            <p>
+            {/* <p>
               Choose your strengths. Find your calling. Bring a character to
               life.
-            </p>
+            </p> */}
           </div>
-          <div className="basics-foot">
+          <div className="page-intro-controls">
             <label className="edition-switch">
               Rules
               <div className="select-wrap">
@@ -503,17 +634,17 @@ function App() {
                 <Icon name="chevron" size={14} />
               </div>
             </label>
-          </div>
-          <div className="save-status">
-            <Icon name="check" size={15} />
-            {saveStatus}
+            <div className="save-status">
+              <Icon name="check" size={15} />
+              {saveStatus}
+            </div>
           </div>
         </div>
         <div className="builder-layout">
           <div className="builder-column">
             {/* <Section icon="book" title="The basics" description="Every good story starts with a name."> */}
-
-            <Section icon="book" title="Every good story starts with a name">
+            {/* <Section icon="book" title="Every good story starts with a name"> */}
+            <Section>
               <div className="identity-fields">
                 <label className="field-label name-field">
                   Character name
@@ -545,8 +676,8 @@ function App() {
 
             <Section
               icon="sparkles"
-              title="Your strengths"
-              description="Assign ability bonuses totalling +6. Maximum +3 each."
+              title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
+              // description="Assign ability bonuses totalling +6. Maximum +3 each."
               aside={
                 <span
                   className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
@@ -635,30 +766,23 @@ function App() {
 
             <Section
               icon="leaf"
-              title="Where you come from"
-              description="Choose an ancestry and the traits that come with it."
+              title="Choose an ancestry"
+              // description="Choose an ancestry and the traits that come with it."
             >
-              <div
-                className="ancestry-grid"
-                role="radiogroup"
-                aria-label="Ancestry"
-              >
-                {ANCESTRIES.map((ancestry) => (
-                  <ChoiceCard
-                    key={ancestry.id}
-                    selected={character.ancestry === ancestry.id}
-                    onChange={() => update({ ancestry: ancestry.id })}
-                    name="ancestry"
-                    value={ancestry.id}
-                    icon={ancestry.icon}
-                    title={ancestry.name}
-                  >
-                    <span className="choice-description">
-                      {ancestry.benefit}
-                    </span>
-                  </ChoiceCard>
-                ))}
-              </div>
+              <ChoiceSelect
+                label="Ancestry"
+                value={character.ancestry}
+                onChange={(ancestry) => update({ ancestry })}
+                describedBy="ancestry-detail"
+                options={ANCESTRIES}
+              />
+              <p id="ancestry-detail" className="choice-selection-detail">
+                {
+                  ANCESTRIES.find(
+                    (ancestry) => ancestry.id === character.ancestry,
+                  )?.benefit
+                }
+              </p>
               {character.ancestry === "other" && (
                 <label className="field-label conditional-field">
                   Your ancestry
@@ -696,6 +820,7 @@ function App() {
                 {["Martials", "Casters"].map((group) => (
                   <button
                     key={group}
+                    type="button"
                     className={classGroup === group ? "active" : ""}
                     aria-pressed={classGroup === group}
                     onClick={() => setClassGroup(group)}
@@ -705,40 +830,29 @@ function App() {
                       size={17}
                     />
                     {group}
-                    <span>5</span>
+                    <span>
+                      {
+                        CLASSES.filter(
+                          (characterClass) => characterClass.group === group,
+                        ).length
+                      }
+                    </span>
                   </button>
                 ))}
               </div>
-              <div
-                className="class-grid"
-                role="radiogroup"
-                aria-label={`${classGroup} class`}
-              >
-                {CLASSES.filter((c) => c.group === classGroup).map((c) => (
-                  <ChoiceCard
-                    key={c.id}
-                    selected={character.classId === c.id}
-                    onChange={() => changeClass(c.id)}
-                    name="character-class"
-                    value={c.id}
-                    icon={c.icon}
-                    title={c.name}
-                  >
-                    <span className="class-focus">{c.focus}</span>
-                    <span className="choice-description">{c.description}</span>
-                  </ChoiceCard>
-                ))}
-              </div>
-              <div className="selected-class-note">
-                <Icon name={currentClass.icon} size={20} />
-                <p>
-                  <strong>{currentClass.name}</strong>
-                  <span>{currentClass.hp} + CON starting HP</span>
-                </p>
-                <span className="class-tag">
-                  {currentClass.group === "Martials" ? "Martial" : "Caster"}
-                </span>
-              </div>
+              <ChoiceSelect
+                label={`${classGroup} class`}
+                value={character.classId}
+                onChange={changeClass}
+                describedBy="class-detail"
+                options={CLASSES.filter(
+                  (characterClass) => characterClass.group === classGroup,
+                )}
+              />
+              <p id="class-detail" className="choice-selection-detail">
+                <strong>{currentClass.focus}</strong> ·{" "}
+                {currentClass.description}
+              </p>
               {currentClass.features.length > 0 && (
                 <details className="feature-details">
                   <summary>
@@ -969,7 +1083,7 @@ function App() {
               </Section>
             )}
 
-            <Section
+            {/* <Section
               icon="book"
               title="Room for a little backstory"
               description="A promise, a personality, or something in your pocket."
@@ -985,7 +1099,7 @@ function App() {
                 value={character.notes}
                 onChange={(e) => update({ notes: e.target.value })}
               />
-            </Section>
+            </Section> */}
 
             <details className="rules-details">
               <summary>
