@@ -145,11 +145,10 @@ button {
   padding: 0 32px;
 }
 .page-intro {
-  padding: 46px 0 35px;
+  padding: 16px 0 35px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 25px;
 }
 .page-intro-controls {
   display: flex;
@@ -385,35 +384,43 @@ textarea::placeholder {
   gap: 9px;
 }
 .ability-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  column-gap: 6px;
   border: 1px solid #e5e0d7;
   border-radius: 7px;
   background: #fbfaf6;
   text-align: center;
   overflow: hidden;
-  padding-top: 13px;
+  padding-top: 10px;
 }
 .ability-label {
+  justify-self: end;
   font-size: 12px;
   letter-spacing: 0.09em;
   color: #7b7166;
   font-weight: 650;
 }
 .ability-value {
+  justify-self: start;
   font-family: var(--serif);
-  font-size: 31px;
+  font-size: 24px;
   font-weight: 500;
-  margin: 5px 0 3px;
+  margin: 0;
   line-height: 1.2;
   color: #39312d;
 }
 .ability-name {
+  grid-column: 1 / -1;
   font-size: 10px;
   color: #9b9184;
   letter-spacing: -0.1px;
 }
 .ability-controls {
   display: flex;
-  margin-top: 12px;
+  grid-column: 1 / -1;
+  margin-top: 8px;
   border-top: 1px solid #e9e4dc;
 }
 .ability-controls button {
@@ -619,7 +626,7 @@ textarea::placeholder {
   color: #99766b;
 }
 .conditional-field {
-  margin-top: 19px;
+  padding-top: 19px;
 }
 .class-tabs {
   display: inline-flex;
@@ -762,6 +769,7 @@ textarea::placeholder {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+  padding-top: 19px;
 }
 .equipment-grid > .field-label:only-child {
   grid-column: 1/-1;
@@ -858,9 +866,6 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 15px;
-  margin-bottom: 18px;
-  padding-bottom: 17px;
-  border-bottom: 1px solid var(--line);
 }
 .cantrip-row > span {
   font-size: 10px;
@@ -1406,9 +1411,6 @@ textarea {
   .character-sheet {
     padding: 22px 20px 17px;
   }
-  .page-intro {
-    gap: 12px;
-  }
   .page-intro h1 {
     font-size: 41px;
   }
@@ -1563,7 +1565,7 @@ textarea {
     padding: 0 18px;
   }
   .page-intro {
-    padding: 30px 0 25px;
+    padding: 12px 0 25px;
   }
   .eyebrow {
     font-size: 9px;
@@ -1631,14 +1633,8 @@ textarea {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 9px;
   }
-  .ability-card {
-    padding-top: 12px;
-  }
   .ability-name {
     font-size: 11px;
-  }
-  .ability-value {
-    font-size: 32px;
   }
   .ability-controls button {
     height: 32px;

@@ -784,7 +784,7 @@ function App() {
                   </div>
                 ))}
               </div>
-              <div className="ability-footer">
+              {/* <div className="ability-footer">
                 <span
                   className={stats.total !== 6 ? "points-warning" : ""}
                   aria-live="polite"
@@ -812,7 +812,7 @@ function App() {
                 >
                   Use the sheet’s example
                 </button>
-              </div>
+              </div> */}
             </Section>
 
             <Section
@@ -861,6 +861,198 @@ function App() {
                 {/* <strong>{currentClass.focus}</strong> ·{" "} */}
                 {currentClass.description}
               </p>
+              <div className="equipment-grid">
+                <label className="field-label">
+                  Weapon or attack
+                  <div className="select-wrap">
+                    <select
+                      value={character.weapon}
+                      onChange={(e) => update({ weapon: e.target.value })}
+                    >
+                      {weaponsFor(character).map((key) => (
+                        <option value={key} key={key}>
+                          {WEAPONS[key].name}
+                          {WEAPONS[key].twoHanded ? " (two-handed)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="chevron" size={16} />
+                  </div>
+                </label>
+                {hasStyle(character) && (
+                  <label className="field-label">
+                    Fighting style
+                    <div className="select-wrap">
+                      <select
+                        value={character.style}
+                        onChange={(e) => update({ style: e.target.value })}
+                      >
+                        {STYLES.map((style) => (
+                          <option key={style.id} value={style.id}>
+                            {style.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="chevron" size={16} />
+                    </div>
+                  </label>
+                )}
+              </div>
+              <div className="equipment-toggles">
+                {[
+                  "barbarian",
+                  "fighter",
+                  "paladin",
+                  "ranger",
+                  "cleric",
+                  "druid",
+                ].includes(character.classId) && (
+                  <label
+                    className={`toggle-label ${!canShield(character) ? "disabled" : ""}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={character.shield}
+                      disabled={!canShield(character)}
+                      onChange={(e) => update({ shield: e.target.checked })}
+                    />
+                    <span className="toggle-track" />
+                    <span>
+                      Equip a shield
+                      <small>
+                        {canShield(character)
+                          ? "+2 armor class"
+                          : "Requires a free hand"}
+                      </small>
+                    </span>
+                  </label>
+                )}
+                {character.classId === "wizard" && (
+                  <label className="toggle-label">
+                    <input
+                      type="checkbox"
+                      checked={character.mageArmor}
+                      onChange={(e) => update({ mageArmor: e.target.checked })}
+                    />
+                    <span className="toggle-track" />
+                    <span>
+                      Mage Armor active<small>AC becomes 13 + DEX</small>
+                    </span>
+                  </label>
+                )}
+              </div>
+              {hasStyle(character) && (
+                <p className="equipment-help">
+                  {STYLES.find((s) => s.id === character.style).description}.
+                </p>
+              )}
+              {character.classId === "druid" && (
+                <label className="field-label conditional-field">
+                  Armor base (confirm with your DM)
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    value={character.druidArmor}
+                    placeholder="Source AC is unclear"
+                    onChange={(e) => update({ druidArmor: e.target.value })}
+                  />
+                  <span className="field-help">
+                    DEX and a shield are added automatically. The original
+                    table’s “2 + DEX” needs clarification.
+                  </span>
+                </label>
+              )}
+              {character.weapon === "dualblades" && (
+                <p className="inline-note">
+                  <Icon name="info" size={16} />
+                  Both attacks are combined into 2d6 + DEX. This uses your bonus
+                  action.
+                </p>
+              )}
+              {character.weapon === "tollthedead" && (
+                <p className="inline-note">
+                  <Icon name="info" size={16} />
+                  The table offers 1d8 / 1d12. This summary shows the 1d12
+                  option; the target makes a WIS save.
+                </p>
+              )}
+              {["firebolt", "eldritchblast", "truestrike"].includes(
+                character.weapon,
+              ) && (
+                <p className="inline-note">
+                  <Icon name="info" size={16} />
+                  This is your selected damage option. Add it to your cantrips
+                  with your DM; the table doesn’t define a complete cantrip
+                  allowance.
+                </p>
+              )}
+              <br />
+              {currentClass.spells && (
+                <div>
+                  <div className="cantrip-row">
+                    <span>CANTRIPS</span>
+                    {currentClass.chooseCantrip ? (
+                      <div className="cantrip-options">
+                        {currentClass.cantrips.map((cantrip) => (
+                          <label key={cantrip}>
+                            <input
+                              type="radio"
+                              name="cantrip"
+                              checked={character.cantrip === cantrip}
+                              onChange={() => update({ cantrip })}
+                            />
+                            {cantrip}
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>{currentClass.cantrips.join(" · ")}</p>
+                    )}
+                  </div>
+                  <br />
+                  <span
+                    className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
+                  >
+                    {character.spells.length}{" "}
+                    <span>/ {currentClass.spellCount}</span>
+                  </span>
+                  <br />
+                  <div
+                    className="spell-grid"
+                    role="group"
+                    aria-label="Class spells"
+                  >
+                    {currentClass.spells.map((spell) => {
+                      const checked = character.spells.includes(spell);
+                      return (
+                        <label
+                          key={spell}
+                          className={`spell-choice ${checked ? "checked" : ""} ${!checked && character.spells.length >= currentClass.spellCount ? "at-limit" : ""}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={
+                              !checked &&
+                              character.spells.length >= currentClass.spellCount
+                            }
+                            onChange={() => toggleSpell(spell)}
+                          />
+                          <span className="checkbox-mark">
+                            {checked && <Icon name="check" size={13} />}
+                          </span>
+                          {spell}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="field-help">
+                    Uncheck a spell to swap it for another.
+                  </p>
+                </div>
+              )}
+
               {currentClass.features.length > 0 && (
                 <details className="feature-details" open>
                   <summary>
@@ -889,7 +1081,7 @@ function App() {
               )}
             </Section>
 
-            <Section
+            {/* <Section
               icon="shield"
               title="Tools of the trade"
               description="Choose how you fight and what keeps you standing."
@@ -1020,9 +1212,9 @@ function App() {
                   allowance.
                 </p>
               )}
-            </Section>
+            </Section> */}
 
-            {currentClass.spells && (
+            {/* {currentClass.spells && (
               <Section
                 icon="book"
                 title="A touch of magic"
@@ -1089,7 +1281,7 @@ function App() {
                   Uncheck a spell to swap it for another.
                 </p>
               </Section>
-            )}
+            )} */}
 
             {/* <Section
               icon="book"
