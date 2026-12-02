@@ -273,6 +273,9 @@ h1 em {
   font-weight: 500;
   min-width: 0;
 }
+.level-label {
+  visibility: hidden;
+}
 .field-label input,
 .select-wrap select,
 textarea {
@@ -862,12 +865,17 @@ textarea::placeholder {
 .field-label > .field-help {
   margin-top: 0;
 }
-.cantrip-row {
+.cantrip-row,
+.spell-count-row {
   display: flex;
   align-items: center;
   gap: 15px;
 }
-.cantrip-row > span {
+.spell-count-row {
+  justify-content: space-between;
+  margin: 20px 0 16px;
+}
+.spell-section-label {
   font-size: 10px;
   letter-spacing: 0.1em;
   color: #988877;
@@ -1694,7 +1702,7 @@ textarea {
     flex-direction: column;
     gap: 10px;
   }
-  .cantrip-row > span {
+  .spell-section-label {
     font-size: 11px;
   }
   .cantrip-options {
@@ -1811,7 +1819,7 @@ textarea {
 .equipment-help,
 .inline-note,
 .field-help,
-.cantrip-row > span,
+.spell-section-label,
 .cantrip-options label,
 .selected-class-note p > span,
 .sheet-section p.muted,

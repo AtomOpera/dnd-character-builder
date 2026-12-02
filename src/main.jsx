@@ -665,9 +665,10 @@ function App() {
                   />
                 </label>
                 <label className="field-label">
-                  Level
+                  <span className="level-label">Level</span>
                   <div className="select-wrap">
                     <select
+                      aria-label="Level"
                       value={character.level}
                       onChange={(e) =>
                         update({ level: Number(e.target.value) })
@@ -680,13 +681,7 @@ function App() {
                   </div>
                 </label>
               </div>
-            </Section>
-
-            <Section
-            // icon="leaf"
-            // title="Choose an ancestry"
-            // description="Choose an ancestry and the traits that come with it."
-            >
+              <br />
               <ChoiceSelect
                 label="Ancestry"
                 value={character.ancestry}
@@ -724,6 +719,13 @@ function App() {
                 </label>
               )}
             </Section>
+
+            {/* <Section
+            // icon="leaf"
+            // title="Choose an ancestry"
+            // description="Choose an ancestry and the traits that come with it."
+            >
+            </Section> */}
 
             <Section
               // icon="sparkles"
@@ -991,7 +993,7 @@ function App() {
               {currentClass.spells && (
                 <div>
                   <div className="cantrip-row">
-                    <span>CANTRIPS</span>
+                    <span className="spell-section-label">CANTRIPS</span>
                     {currentClass.chooseCantrip ? (
                       <div className="cantrip-options">
                         {currentClass.cantrips.map((cantrip) => (
@@ -1010,14 +1012,15 @@ function App() {
                       <p>{currentClass.cantrips.join(" · ")}</p>
                     )}
                   </div>
-                  <br />
-                  <span
-                    className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
-                  >
-                    {character.spells.length}{" "}
-                    <span>/ {currentClass.spellCount}</span>
-                  </span>
-                  <br />
+                  <div className="spell-count-row">
+                    <span className="spell-section-label">SPELLS</span>
+                    <span
+                      className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
+                    >
+                      {character.spells.length}{" "}
+                      <span>/ {currentClass.spellCount}</span>
+                    </span>
+                  </div>
                   <div
                     className="spell-grid"
                     role="group"
