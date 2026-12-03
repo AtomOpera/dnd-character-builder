@@ -14,7 +14,7 @@ Open the Local URL printed in the terminal (normally `http://127.0.0.1:5173/dnd-
 ```sh
 npm run build   # production files in dist/
 npm run preview # preview the production build
-npm test        # character calculations and data validation
+npm test        # character calculations and sheet combination checks
 ```
 
 ## GitHub Pages
@@ -31,6 +31,7 @@ The workflow in `.github/workflows/pages.yml` installs dependencies, runs the ca
 - Weapon choices, shields, fighting styles, and wizard Mage Armor.
 - Class spell selection, cantrip choices, and level-specific features.
 - A live character sheet, automatic browser saving, JSON export, and a printable sheet (use the print dialog to save a PDF).
+- A compact sheet with combined traits and features, one proficiency-dice total with its sources, and spell effects beside the selected spell. Shared elf cantrips appear once; a cantrip used as the selected attack stays with that attack.
 - Responsive layouts and keyboard-accessible controls.
 
 ## How source ambiguities are handled
@@ -56,5 +57,7 @@ Saved data stays in this browser's local storage under `character-forge-v1`. Exp
 - `src/data.js`: class, ancestry, equipment, and spell options from the table.
 - `src/model.js`: character validation and calculations.
 - `src/model.test.js`: focused calculation tests.
+- `src/sheet.js`: sheet presentation and rules for consolidating overlapping abilities.
+- `src/sheet.test.js`: overlap regressions and exhaustive supported sheet choices, with representative free-text elf cantrips.
 
 To change house rules or add later levels, edit the data and calculations together.

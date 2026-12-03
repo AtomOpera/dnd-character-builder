@@ -957,6 +957,19 @@ textarea::placeholder {
 .spell-choice:hover:not(.at-limit) {
   border-color: #a9836a;
 }
+.ritual-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid #d9cebf;
+  border-radius: 4px;
+  background: #f6efe5;
+  color: #8b745b;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
 textarea {
   resize: vertical;
   min-height: 100px;
@@ -1225,20 +1238,6 @@ textarea {
   position: absolute;
   left: 0;
   color: #b49b7d;
-}
-.sheet-spells {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 10px;
-}
-.sheet-spells > span {
-  font-size: 10px;
-  color: #9f7d5c;
-  background: #f6efe5;
-  border: 1px solid #e9dfd0;
-  border-radius: 4px;
-  padding: 3px 6px;
 }
 .sheet-readiness {
   display: flex;
@@ -1768,9 +1767,6 @@ textarea {
   .sheet-level {
     font-size: 11px;
   }
-  .sheet-spells > span {
-    font-size: 12px;
-  }
   .sheet-footnote {
     font-size: 10px;
   }
@@ -1823,7 +1819,6 @@ textarea {
 .cantrip-options label,
 .selected-class-note p > span,
 .sheet-section p.muted,
-.sheet-spells > span,
 .sheet-readiness,
 .export-button,
 .table-tip p,
@@ -1918,6 +1913,10 @@ textarea {
 }
 .sheet-section p.muted {
   color: #8b745b;
+}
+.sheet-item-detail {
+  color: #8b745b;
+  font-size: 12px;
 }
 .stat-label {
   color: #8c7358;
@@ -2064,7 +2063,8 @@ textarea {
   }
   .sheet-section p,
   .sheet-section li,
-  .sheet-section p.muted {
+  .sheet-section p.muted,
+  .sheet-item-detail {
     font-size: 12px;
     color: #444;
   }
@@ -2073,9 +2073,6 @@ textarea {
   }
   .sheet-footnote {
     font-size: 10px;
-  }
-  .sheet-spells > span {
-    font-size: 11px;
   }
   .sheet-abilities span {
     font-size: 11px;

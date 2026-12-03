@@ -60,6 +60,8 @@ export const ANCESTRIES = [
   },
 ];
 
+export const RITUAL_SPELLS = ["Detect Magic", "Find Familiar"];
+
 export const CLASSES = [
   {
     id: "barbarian",
@@ -87,6 +89,7 @@ export const CLASSES = [
       {
         level: 1,
         text: "Fighting style: +2 ranged attack, +2 one-handed damage, or +1 AC.",
+        sheetText: false,
       },
       { level: 2, text: "Action Surge." },
     ],
@@ -106,7 +109,7 @@ export const CLASSES = [
         level: 1,
         text: "5.5e: 2 spells. Spell names are not specified in the table.",
       },
-      { level: 2, text: "Fighting style." },
+      { level: 2, text: "Fighting style.", sheetText: false },
     ],
   },
   {
@@ -124,7 +127,7 @@ export const CLASSES = [
         level: 1,
         text: "5.5e: 2 spells. Spell names are not specified in the table.",
       },
-      { level: 2, text: "Fighting style." },
+      { level: 2, text: "Fighting style.", sheetText: false },
     ],
   },
   {
@@ -137,8 +140,12 @@ export const CLASSES = [
     focus: "DEX",
     description: "Quick hands. Perfect timing.",
     features: [
-      { level: 1, text: "+1d6 damage when attacking." },
-      { level: 1, text: "Thieving and +3 proficiency dice." },
+      { level: 1, text: "+1d6 damage when attacking.", sheetText: false },
+      {
+        level: 1,
+        text: "Thieving and +3 proficiency dice.",
+        sheetText: "Thieving.",
+      },
       { level: 2, text: "Cunning Action." },
     ],
   },
@@ -163,7 +170,12 @@ export const CLASSES = [
     ],
     features: [
       { level: 1, text: "3 inspiration dice." },
-      { level: 1, text: "Healing Word: 2d4 + CHA." },
+      {
+        level: 1,
+        text: "Healing Word: 2d4 + CHA.",
+        spell: "Healing Word",
+        spellEffect: "2d4 + CHA",
+      },
     ],
     legacy:
       "5e: crossbow damage 1d8 + DEX; dagger damage 1d4 + DEX. The table’s 5.5e option is True Strike (1d8 + CHA).",
@@ -182,7 +194,12 @@ export const CLASSES = [
     spellCount: 2,
     spells: ["Bless", "Cure Wounds", "Detect Magic", "Healing Word"],
     features: [
-      { level: 1, text: "Healing Word: 2d4 + WIS." },
+      {
+        level: 1,
+        text: "Healing Word: 2d4 + WIS.",
+        spell: "Healing Word",
+        spellEffect: "2d4 + WIS",
+      },
       { level: 2, text: "Channel Divinity, 2/day." },
     ],
   },
@@ -204,7 +221,12 @@ export const CLASSES = [
         level: 1,
         text: "Wild Shape and Wild Companion (level not specified in the table).",
       },
-      { level: 1, text: "Healing Word: 2d4 + WIS." },
+      {
+        level: 1,
+        text: "Healing Word: 2d4 + WIS.",
+        spell: "Healing Word",
+        spellEffect: "2d4 + WIS",
+      },
     ],
     legacy:
       "The source says “AC 5e 2 + DEX, +2 with shield”. This is ambiguous. Enter an armor base with your DM to calculate AC.",
@@ -255,7 +277,12 @@ export const CLASSES = [
       "Silent Image",
     ],
     features: [
-      { level: 1, text: "False Life: 5.5e 2d4 + 4; 5e 1d4 + 4." },
+      {
+        level: 1,
+        text: "False Life: 5.5e 2d4 + 4; 5e 1d4 + 4.",
+        spell: "False Life",
+        spellEffect: { "5.5e": "2d4 + 4", "5e": "1d4 + 4" },
+      },
       { level: 2, text: "Scholar / school tradition." },
     ],
     legacy:

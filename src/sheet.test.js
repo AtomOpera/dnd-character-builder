@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ANCESTRIES, CLASSES, STYLES, WEAPONS, weaponsFor } from './data.js';
+import { DEFAULT_CHARACTER, normaliseCharacter, calculate, canShield, hasStyle } from './model.js';
+import { summariseSheet } from './sheet.js';
+
+const build = patch => normaliseCharacter({ ...DEFAULT_CHARACTER, ...patch });
+const key = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
+const itemsFor = (sections, id) => sections.find(section => section.id === id)?.items ?? [];
+const allItems = sections => sections.flatMap(section => section.items);
+const textFor = sections => allItems(sections).map(item => `${item.text} ${item.detail ?? ''}`).join('\n');
+
+test('elf cantrips appear once with their source, including class and attack overlaps', () => {
+  const shared = summariseSheet(build({ ancestry: 'elf', classId: 'bard', elfCantrip: '  mAgE   hAnD  ' }));
+  const cantrip = itemsFor(shared, 'magic').filter(item => key(item.text) === 'mage hand');
+  assert.deepEqual(cantrip.map(item => [item.text, item.detail]), [['Mage Hand', 'Elf cantrip']]);
+  assert.match(textFor(shared), /Keen senses/);
+  assert.doesNotMatch(textFor(shared), /Extra cantrip/i);
+
+  const attack = summariseSheet(build({ ancestry: 'elf', classId: 'wizard', weapon: 'firebolt', elfCantrip: '  FIRE BOLT ' }));
+  assert.equal(itemsFor(attack, 'magic').some(item => key(item.text) === 'fire bolt'), false);
+  assert.equal(itemsFor(attack, 'equipment')[0].text, 'Fire Bolt');
+  assert.equal(itemsFor(attack, 'equipment')[0].detail, 'Elf cantrip');
+
+  const martial = summariseSheet(build({ ancestry: 'elf', elfCantrip: '  Dancing   Lights ' }));
+  assert.equal(itemsFor(martial, 'magic')[0].text, 'Dancing Lights');
+  const unfinished = build({ ancestry: 'elf', elfCantrip: '  ' });
+  assert.equal(itemsFor(summariseSheet(unfinished), 'magic').length, 0);
+  assert.ok(calculate(unfinished).missing.includes('Choose your extra elf cantrip'));
+});
+
+test('human and rogue dice combine without losing thieving or double-counting damage', () => {
+  const character = build({ classId: 'rogue', ancestry: 'human', level: 2 });
+  const sections = summariseSheet(character);
+  const dice = allItems(sections).filter(item => /proficiency (?:die|dice)/.test(item.text));
+  assert.equal(dice.length, 1);
+  assert.equal(dice[0].text, '+4 extra proficiency dice');
+  assert.equal(dice[0].detail, 'Human +1 · Rogue +3');
+  assert.match(textFor(sections), /Thieving/);
+  assert.match(textFor(sections), /Cunning Action/);
+  assert.doesNotMatch(textFor(sections), /1d6/);
+  assert.match(calculate(character).damage, /\+ 1d6$/);
+  for (const patch of [{ classId: 'fighter', ancestry: 'human' }, { classId: 'rogue', ancestry: 'dwarf' }]) {
+    const singleSource = allItems(summariseSheet(build(patch))).find(item => item.id === 'proficiency-dice');
+    assert.equal(singleSource.detail, undefined);
+  }
+
+  const bard = textFor(summariseSheet(build({ classId: 'bard', ancestry: 'human' })));
+  assert.match(bard, /3 inspiration dice/);
+  assert.match(bard, /\+1 extra proficiency die/);
+});
+
+test('only the chosen fighting style is shown, at the levels that grant it', () => {
+  for (const classId of ['fighter', 'paladin', 'ranger']) for (const level of [1, 2]) for (const style of STYLES) {
+    const sections = summariseSheet(build({ classId, level, style: style.id }));
+    const styles = allItems(sections).filter(item => /fighting style/i.test(item.text));
+    const available = classId === 'fighter' || level === 2;
+    assert.equal(styles.length, available ? 1 : 0);
+    if (available) assert.equal(styles[0].text, `${style.name} fighting style`);
+  }
+});
+
+test('selected spell effects are kept with the spell; unselected effects are hidden', () => {
+  for (const classId of ['bard', 'cleric', 'druid']) {
+    const chosen = summariseSheet(build({ classId, spells: ['Healing Word'] }));
+    const entries = allItems(chosen).filter(item => item.text.includes('Healing Word'));
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].detail, classId === 'bard' ? '2d4 + CHA' : '2d4 + WIS');
+    assert.doesNotMatch(textFor(summariseSheet(build({ classId }))), /Healing Word/);
+  }
+  for (const [edition, effect] of [['5e', '1d4 + 4'], ['5.5e', '2d4 + 4']]) {
+    const sections = summariseSheet(build({ classId: 'wizard', edition, spells: ['False Life'] }));
+    const entries = allItems(sections).filter(item => item.text.includes('False Life'));
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].detail, effect);
+  }
+  assert.doesNotMatch(textFor(summariseSheet(build({ classId: 'wizard' }))), /False Life/);
+});
+
+test('Mage Armor has one entry whether selected, active, or both', () => {
+  for (const mageArmor of [false, true]) for (const spells of [[], ['Mage Armor']]) {
+    const sections = summariseSheet(build({ classId: 'wizard', mageArmor, spells }));
+    const entries = allItems(sections).filter(item => item.text === 'Mage Armor');
+    assert.equal(entries.length, mageArmor || spells.length ? 1 : 0);
+    if (entries.length) assert.equal(entries[0].detail, mageArmor ? 'Active' : undefined);
+  }
+});
+
+test('summary generation keeps source rules and saved choices intact', () => {
+  const character = build({ ancestry: 'elf', classId: 'bard', elfCantrip: ' mage hand ', spells: ['Healing Word'] });
+  const before = JSON.stringify({ character, classes: CLASSES, ancestries: ANCESTRIES });
+  summariseSheet(character);
+  assert.equal(JSON.stringify({ character, classes: CLASSES, ancestries: ANCESTRIES }), before);
+  assert.ok(CLASSES.find(item => item.id === 'rogue').features.some(item => item.text === 'Thieving and +3 proficiency dice.'));
+  assert.ok(CLASSES.find(item => item.id === 'fighter').features.some(item => item.text.includes('or +1 AC')));
+});
+
+function* spellSelections(characterClass) {
+  const spells = characterClass.spells ?? [];
+  for (let mask = 0; mask < 2 ** spells.length; mask++) {
+    const selected = spells.filter((_, index) => mask & (1 << index));
+    if (selected.length <= (characterClass.spellCount ?? 0)) yield selected;
+  }
+}
+
+test('all supported sheet choices retain each ability once across ancestry, class, edition and level', t => {
+  let checked = 0;
+  const coverage = new Set();
+  for (const ancestry of ANCESTRIES) for (const characterClass of CLASSES)
+  for (const edition of ['5e', '5.5e']) for (const level of [1, 2]) {
+    const base = build({ ancestry: ancestry.id, classId: characterClass.id, edition, level });
+    for (const weapon of weaponsFor(base))
+    for (const style of hasStyle(base) ? STYLES.map(item => item.id) : [base.style])
+    for (const shield of canShield({ ...base, weapon }) ? [false, true] : [false])
+    for (const mageArmor of characterClass.id === 'wizard' ? [false, true] : [false])
+    for (const cantrip of characterClass.chooseCantrip ? characterClass.cantrips : [base.cantrip])
+    for (const spells of spellSelections(characterClass)) {
+      // Free text has infinitely many values. Cover the distinct behaviours:
+      // blank, unique, class overlap, attack overlap, case/spacing, and spell overlap.
+      const elfChoices = ancestry.id === 'elf' ? new Set([
+        '', '  ', '  Dancing   Lights  ', ...(characterClass.cantrips ?? []),
+        ...(WEAPONS[weapon].spell ? [WEAPONS[weapon].name, `  ${WEAPONS[weapon].name.toUpperCase()}  `] : []),
+        ...(characterClass.spells ?? []),
+      ]) : [''];
+      for (const elfCantrip of elfChoices) {
+        const c = build({ ...base, weapon, style, shield, mageArmor, cantrip, spells, elfCantrip });
+        const stats = calculate(c);
+        const sections = summariseSheet(c, stats);
+        const text = textFor(sections);
+        const magic = itemsFor(sections, 'magic');
+        const names = new Map(magic.map(item => [key(item.text), item]));
+        const equipment = itemsFor(sections, 'equipment');
+        const context = `${ancestry.id}/${characterClass.id}/${edition}/${level}/${weapon}`;
+        checked++;
+        coverage.add(`${ancestry.id}/${characterClass.id}/${edition}/${level}`);
+
+        assert.equal(names.size, magic.length, context);
+        assert.equal(new Set(sections.map(section => section.id)).size, sections.length, context);
+        for (const section of sections) {
+          assert.ok(section.items.length > 0, context);
+          assert.equal(new Set(section.items.map(item => item.id)).size, section.items.length, context);
+          for (const item of section.items) assert.ok(item.text.trim(), context);
+        }
+        assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:|Thieving and \+3|\+1d6 damage/i, context);
+        assert.equal(allItems(sections).filter(item => /proficiency (?:die|dice)/.test(item.text)).length, stats.extraDice > 0 ? 1 : 0, context);
+        if (stats.extraDice) assert.match(text, new RegExp(`\\+${stats.extraDice} extra proficiency`), context);
+        assert.equal(allItems(sections).filter(item => /fighting style/i.test(item.text)).length, hasStyle(c) ? 1 : 0, context);
+
+        for (const name of [...stats.cantrips, ...c.spells]) {
+          assert.ok(names.has(key(name)) || (stats.weapon.spell && key(stats.weapon.name) === key(name)), `${context}: missing ${name}`);
+        }
+        if (ancestry.id === 'elf' && elfCantrip.trim()) {
+          if (stats.weapon.spell && key(elfCantrip) === key(stats.weapon.name)) {
+            assert.equal(names.has(key(elfCantrip)), false, context);
+            assert.equal(equipment[0].detail, 'Elf cantrip', context);
+          } else {
+            assert.match(names.get(key(elfCantrip))?.detail ?? '', /Elf cantrip/, context);
+          }
+        }
+        if (c.mageArmor) assert.match(names.get('mage armor')?.detail ?? '', /Active/, context);
+      }
+    }
+  }
+  assert.equal(coverage.size, ANCESTRIES.length * CLASSES.length * 2 * 2);
+  t.diagnostic(`Checked ${checked.toLocaleString('en-GB')} sheet combinations across ${coverage.size} ancestry/class/edition/level combinations.`);
+});

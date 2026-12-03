@@ -4,6 +4,7 @@ import {
   ABILITIES,
   ANCESTRIES,
   CLASSES,
+  RITUAL_SPELLS,
   STYLES,
   WEAPONS,
   weaponsFor,
@@ -17,7 +18,22 @@ import {
   hasStyle,
   canShield,
 } from "./model.js";
+import { summariseSheet } from "./sheet.js";
 import "./styles.css";
+
+function SpellName({ name }) {
+  return (
+    <span>
+      {name}
+      {RITUAL_SPELLS.includes(name) && (
+        <>
+          {" "}
+          <span className="ritual-tag">Ritual</span>
+        </>
+      )}
+    </span>
+  );
+}
 
 function Icon({ name = "sparkles", size = 22, ...props }) {
   const paths = {
@@ -401,61 +417,21 @@ function Summary({ character, stats, onExport }) {
             </div>
           ))}
         </div>
-        <div className="sheet-section">
-          <h3>ANCESTRY TRAITS</h3>
-          <p>
-            {c.ancestry === "other"
-              ? "Custom ancestry; agree traits with your DM."
-              : c.ancestry === "halfling"
-                ? "Reroll a 1 once per turn. Hide while obscured."
-                : ancestry.benefit}
-          </p>
-          {c.ancestry === "elf" && c.elfCantrip && (
-            <p className="muted">Extra cantrip: {c.elfCantrip}</p>
-          )}
-        </div>
-        <div className="sheet-section">
-          <h3>EQUIPPED & READY</h3>
-          <p>
-            {weapon.name}
-            {c.shield && canShield(c) ? " · Shield" : ""}
-            {c.mageArmor ? " · Mage Armor active" : ""}
-          </p>
-          {hasStyle(c) && (
-            <p className="muted">
-              {STYLES.find((s) => s.id === c.style).name} fighting style
-            </p>
-          )}
-          {stats.extraDice > 0 && (
-            <p className="muted">
-              +{stats.extraDice} extra proficiency{" "}
-              {stats.extraDice === 1 ? "die" : "dice"}
-            </p>
-          )}
-        </div>
-        {stats.features.length > 0 && (
-          <div className="sheet-section">
-            <h3>CLASS FEATURES</h3>
+        {summariseSheet(c, stats).map((section) => (
+          <div className="sheet-section" key={section.id}>
+            <h3>{section.title}</h3>
             <ul>
-              {stats.features.map((feature, index) => (
-                <li key={index}>{feature.text}</li>
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <SpellName name={item.text} />
+                  {item.detail && (
+                    <span className="sheet-item-detail"> · {item.detail}</span>
+                  )}
+                </li>
               ))}
             </ul>
           </div>
-        )}
-        {(stats.cantrips.length > 0 || c.spells.length > 0) && (
-          <div className="sheet-section">
-            <h3>MAGIC & SPELLS</h3>
-            <p className="muted">{stats.cantrips.join(" · ")}</p>
-            {c.spells.length > 0 && (
-              <div className="sheet-spells">
-                {c.spells.map((s) => (
-                  <span key={s}>{s}</span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        ))}
         {c.notes.trim() && (
           <div className="sheet-section print-notes">
             <h3>ADVENTURE NOTES</h3>
@@ -1045,7 +1021,7 @@ function App() {
                           <span className="checkbox-mark">
                             {checked && <Icon name="check" size={13} />}
                           </span>
-                          {spell}
+                          <SpellName name={spell} />
                         </label>
                       );
                     })}
