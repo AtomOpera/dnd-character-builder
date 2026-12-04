@@ -30,9 +30,7 @@ The workflow in `.github/workflows/pages.yml` installs dependencies, runs the ca
 - All five ancestry options and all ten classes in the source.
 - Weapon choices, shields, fighting styles, and wizard Mage Armor.
 - Class spell selection, cantrip choices, and level-specific features.
-- One editable character sheet, with selection dialogs for character details, ancestry, class, abilities, equipment, spells, and adventure notes. There is no separate builder form.
-- Dialog changes stay in a draft until **Save changes**. Cancel, Escape, the close button, or clicking outside dismisses them. Keyboard focus stays inside an open dialog and returns to the section when it closes.
-- Automatic browser saving, JSON export, and a printable sheet (use the print dialog to save a PDF). Existing saved characters keep the same storage format.
+- A live character sheet, automatic browser saving, JSON export, and a printable sheet (use the print dialog to save a PDF).
 - A compact sheet with combined traits and features, one proficiency-dice total with its sources, and spell effects beside the selected spell. Shared elf cantrips appear once; a cantrip used as the selected attack stays with that attack.
 - Responsive layouts and keyboard-accessible controls.
 
@@ -54,8 +52,7 @@ Saved data stays in this browser's local storage under `character-forge-v1`. Exp
 
 ## Project structure
 
-- `src/main.jsx`: editable character sheet, draft-based selection dialogs, local persistence, print and export actions.
-- `src/Icon.jsx`: shared interface icons.
+- `src/main.jsx`: React interface, local persistence, print and export actions.
 - `src/styles.css`: responsive design and print layout.
 - `src/data.js`: class, ancestry, equipment, and spell options from the table.
 - `src/model.js`: character validation and calculations.
@@ -64,4 +61,3 @@ Saved data stays in this browser's local storage under `character-forge-v1`. Exp
 - `src/sheet.test.js`: overlap regressions and exhaustive supported sheet choices, with representative free-text elf cantrips.
 
 To change house rules or add later levels, edit the data and calculations together.
-
