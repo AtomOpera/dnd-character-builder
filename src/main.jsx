@@ -634,7 +634,7 @@ function App() {
                   <span className="sr-only">Character name</span>
                   <input
                     value={character.name}
-                    placeholder="Character name"
+                    placeholder="What will they call you?"
                     maxLength={120}
                     autoComplete="off"
                     onChange={(e) => update({ name: e.target.value })}
