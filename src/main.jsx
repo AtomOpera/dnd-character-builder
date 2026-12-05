@@ -117,6 +117,10 @@ function Icon({ name = "sparkles", size = 22, ...props }) {
     check: <path d="m5 12 4 4L19 6" />,
     plus: <path d="M12 5v14M5 12h14" />,
     minus: <path d="M5 12h14" />,
+    triangleUp: <path d="m12 5 8 14H4Z" fill="currentColor" stroke="none" />,
+    triangleDown: (
+      <path d="m4 5 8 14 8-14Z" fill="currentColor" stroke="none" />
+    ),
     print: (
       <>
         <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v8H6Z" />
@@ -695,7 +699,7 @@ function App() {
                 </label>
               )}
               <div
-                className="sheet-stats"
+                className="sheet-stats sheet-stats--no-bottom-border"
                 aria-live="polite"
                 aria-atomic="true"
               >
@@ -740,14 +744,6 @@ function App() {
                   <strong className="damage-stat">{stats.damage}</strong>
                 </div>
               </div>
-              <div className="sheet-abilities">
-                {ABILITIES.map((a) => (
-                  <div key={a.id}>
-                    <span>{a.short}</span>
-                    <strong>{signed(character.abilities[a.id])}</strong>
-                  </div>
-                ))}
-              </div>
             </Section>
 
             {/* <Section
@@ -778,41 +774,41 @@ function App() {
                     key={ability.id}
                     title={`${ability.name}: ${ability.description}`}
                   >
+                    <button
+                      className="ability-adjust ability-increase"
+                      aria-label={`Increase ${ability.name}`}
+                      disabled={character.abilities[ability.id] >= 3}
+                      onClick={() =>
+                        update({
+                          abilities: {
+                            ...character.abilities,
+                            [ability.id]: character.abilities[ability.id] + 1,
+                          },
+                        })
+                      }
+                    >
+                      <Icon name="triangleUp" size={14} />
+                    </button>
                     <span className="ability-label">{ability.short}</span>
                     <div className="ability-value">
                       {signed(character.abilities[ability.id])}
                     </div>
-                    <span className="ability-name">{ability.name}</span>
-                    <div className="ability-controls">
-                      <button
-                        aria-label={`Decrease ${ability.name}`}
-                        disabled={character.abilities[ability.id] <= -9}
-                        onClick={() =>
-                          update({
-                            abilities: {
-                              ...character.abilities,
-                              [ability.id]: character.abilities[ability.id] - 1,
-                            },
-                          })
-                        }
-                      >
-                        <Icon name="minus" size={14} />
-                      </button>
-                      <button
-                        aria-label={`Increase ${ability.name}`}
-                        disabled={character.abilities[ability.id] >= 3}
-                        onClick={() =>
-                          update({
-                            abilities: {
-                              ...character.abilities,
-                              [ability.id]: character.abilities[ability.id] + 1,
-                            },
-                          })
-                        }
-                      >
-                        <Icon name="plus" size={14} />
-                      </button>
-                    </div>
+                    {/* <span className="ability-name">{ability.name}</span> */}
+                    <button
+                      className="ability-adjust ability-decrease"
+                      aria-label={`Decrease ${ability.name}`}
+                      disabled={character.abilities[ability.id] <= -9}
+                      onClick={() =>
+                        update({
+                          abilities: {
+                            ...character.abilities,
+                            [ability.id]: character.abilities[ability.id] - 1,
+                          },
+                        })
+                      }
+                    >
+                      <Icon name="triangleDown" size={14} />
+                    </button>
                   </div>
                 ))}
               </div>
