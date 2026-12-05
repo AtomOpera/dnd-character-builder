@@ -631,17 +631,17 @@ function App() {
             <Section>
               <div className="identity-fields">
                 <label className="field-label name-field">
-                  Character name
+                  <span className="sr-only">Character name</span>
                   <input
                     value={character.name}
-                    placeholder="What will they call you?"
+                    placeholder="Character name"
                     maxLength={120}
                     autoComplete="off"
                     onChange={(e) => update({ name: e.target.value })}
                   />
                 </label>
                 <label className="field-label">
-                  <span className="level-label">Level</span>
+                  <span className="sr-only">Level</span>
                   <div className="select-wrap">
                     <select
                       aria-label="Level"
@@ -694,6 +694,60 @@ function App() {
                   />
                 </label>
               )}
+              <div
+                className="sheet-stats"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <div>
+                  <span className="stat-label">
+                    <Icon name="heart" size={15} />
+                    Hit points
+                  </span>
+                  <strong>
+                    {stats.hp}
+                    <small>HP</small>
+                  </strong>
+                </div>
+                <div>
+                  <span className="stat-label">
+                    <Icon name="shield" size={15} />
+                    Armor class
+                  </span>
+                  <strong>
+                    {stats.ac ?? "—"}
+                    <small>AC</small>
+                  </strong>
+                </div>
+                <div>
+                  <span className="stat-label">
+                    <Icon name="swords" size={15} />
+                    {stats.weapon.save ? "Attack type" : "Attack bonus"}
+                  </span>
+                  {/* <strong className={weapon.save ? "text-stat" : ""}> */}
+                  <strong className="damage-stat">
+                    {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
+                    {stats.weapon.save ? "WIS save" : stats.attack}
+                    {/* {!weapon.save && <small>+ D20</small>} */}
+                    {!stats.weapon.save && "+D20"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="stat-label">
+                    <Icon name="sparkles" size={15} />
+                    Damage
+                  </span>
+                  <strong className="damage-stat">{stats.damage}</strong>
+                </div>
+              </div>
+              <div className="sheet-abilities">
+                {ABILITIES.map((a) => (
+                  <div key={a.id}>
+                    <span>{a.short}</span>
+                    <strong>{signed(character.abilities[a.id])}</strong>
+                  </div>
+                ))}
+              </div>
             </Section>
 
             {/* <Section

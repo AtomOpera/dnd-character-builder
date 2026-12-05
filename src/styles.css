@@ -15,6 +15,7 @@
   --muted: #787570;
   --line: #e7e4de;
   --serif: "Lora", Georgia, serif;
+  --control-height: 42px;
 }
 * {
   box-sizing: border-box;
@@ -213,7 +214,7 @@ h1 em {
 /* Builder layout and form fields */
 .builder-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 28px;
 }
@@ -273,8 +274,14 @@ h1 em {
   font-weight: 500;
   min-width: 0;
 }
-.level-label {
-  visibility: hidden;
+.identity-fields .field-label {
+  gap: 0;
+}
+.identity-fields .field-label input,
+.identity-fields .select-wrap select {
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding-block: 0;
 }
 .field-label input,
 .select-wrap select,
@@ -477,7 +484,7 @@ textarea::placeholder {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: var(--control-height);
   padding: 9px 12px;
   text-align: left;
   border: 1px solid #dedbd5;
@@ -1035,8 +1042,7 @@ textarea {
 
 /* Live character sheet */
 .summary-column {
-  position: sticky;
-  top: 24px;
+  position: static;
 }
 .character-sheet {
   background: #fffefa;
@@ -1120,7 +1126,7 @@ textarea {
 }
 .sheet-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-bottom: 1px solid #e7ded1;
   padding: 19px 0;
   row-gap: 20px;
@@ -1128,10 +1134,13 @@ textarea {
 .sheet-stats > div {
   padding-left: 15px;
   min-width: 0;
-}
-.sheet-stats > div:nth-child(odd) {
-  padding-left: 0;
   border-right: 1px solid #ece4d9;
+}
+.sheet-stats > div:first-child {
+  padding-left: 0;
+}
+.sheet-stats > div:last-child {
+  border-right: 0;
 }
 .stat-label {
   font-size: 11px;
@@ -1166,7 +1175,7 @@ textarea {
   margin-top: 15px;
   letter-spacing: -0.5px;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sheet-stats strong.text-stat {
   font-size: 20px;
@@ -1371,7 +1380,6 @@ textarea {
     max-width: 1330px;
   }
   .builder-layout {
-    grid-template-columns: minmax(0, 1fr) 376px;
     gap: 32px;
   }
   .form-section {
@@ -1392,7 +1400,6 @@ textarea {
     display: none;
   }
   .builder-layout {
-    grid-template-columns: minmax(0, 1fr) 322px;
     gap: 22px;
   }
   .form-section {
@@ -1405,9 +1412,6 @@ textarea {
 
   .class-grid .choice-description {
     font-size: 12px;
-  }
-  .ability-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ability-name {
     font-size: 12px;
@@ -1444,11 +1448,7 @@ textarea {
   }
 }
 @media (max-width: 820px) {
-  .builder-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .summary-column {
-    position: static;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin-top: 5px;
@@ -1462,17 +1462,7 @@ textarea {
   .sheet-identity h2 {
     font-size: 32px;
   }
-  .sheet-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .sheet-stats > div {
-    padding-left: 17px;
-    border-right: 1px solid #ece4d9;
-  }
-  .sheet-stats > div:last-child {
-    border-right: 0;
-  }
-  .sheet-stats > div:nth-child(3) {
     padding-left: 17px;
   }
   .sheet-stats strong.damage-stat {
@@ -1514,9 +1504,6 @@ textarea {
     max-width: 400px;
   }
 
-  .ability-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
   .ability-name {
     font-size: 10px;
   }
@@ -1893,9 +1880,6 @@ textarea {
 .sheet-section {
   margin-top: 18px;
 }
-.summary-column {
-  position: static;
-}
 .ability-name {
   font-size: 11px;
 }
@@ -1928,10 +1912,6 @@ textarea {
   color: #8c7358;
 }
 @media (min-width: 1101px) {
-  .summary-column {
-    position: sticky;
-    top: 24px;
-  }
   .ability-name {
     font-size: 10px;
   }
