@@ -213,6 +213,7 @@ function ChoiceSelect({
   describedBy,
   options,
   showSelectedDetails = true,
+  groupBy,
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -220,6 +221,9 @@ function ChoiceSelect({
   const listRef = useRef(null);
   const listId = useId();
   const selected = options.find((option) => option.id === value);
+  const optionGroups = groupBy
+    ? [...new Set(options.map((option) => option[groupBy]))]
+    : [];
 
   useEffect(() => {
     if (!open) return;
@@ -232,7 +236,9 @@ function ChoiceSelect({
 
   useEffect(() => {
     if (open) {
-      listRef.current?.children[activeIndex]?.scrollIntoView({
+      const activeOption =
+        listRef.current?.querySelectorAll('[role="option"]')[activeIndex];
+      activeOption?.scrollIntoView({
         block: "nearest",
       });
     }
@@ -292,6 +298,32 @@ function ChoiceSelect({
     }
   }
 
+  const renderOption = (option, index) => (
+    <li
+      key={option.id}
+      id={`${listId}-${index}`}
+      role="option"
+      aria-selected={option.id === value}
+      className={`choice-select-option ${activeIndex === index ? "active" : ""}`}
+      onMouseEnter={() => setActiveIndex(index)}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => choose(option)}
+    >
+      <Icon name={option.icon} size={18} />
+      <span className="choice-option-copy">
+        <strong>
+          {option.name}
+          {option.focus && (
+            <span className="choice-option-focus">{option.focus}</span>
+          )}
+        </strong>
+        {option.benefit && <span>{option.benefit}</span>}
+        <ClassChoiceDetails characterClass={option} />
+      </span>
+      {option.id === value && <Icon name="check" size={16} />}
+    </li>
+  );
+
   return (
     <div className="choice-select" ref={rootRef}>
       <button
@@ -327,35 +359,313 @@ function ChoiceSelect({
           role="listbox"
           aria-label={label}
         >
-          {options.map((option, index) => (
-            <li
-              key={option.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={option.id === value}
-              className={`choice-select-option ${activeIndex === index ? "active" : ""}`}
-              onMouseEnter={() => setActiveIndex(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(option)}
-            >
-              <Icon name={option.icon} size={18} />
-              <span className="choice-option-copy">
-                <strong>
-                  {option.name}
-                  {option.focus && (
-                    <span className="choice-option-focus">{option.focus}</span>
-                  )}
-                </strong>
-                {option.benefit && <span>{option.benefit}</span>}
-                <ClassChoiceDetails characterClass={option} />
-              </span>
-              {option.id === value && <Icon name="check" size={16} />}
-            </li>
-          ))}
+          {groupBy
+            ? optionGroups.map((group, groupIndex) => (
+                <li key={group} role="presentation" className="choice-select-group">
+                  <span
+                    id={`${listId}-group-${groupIndex}`}
+                    className="choice-select-group-label"
+                  >
+                    {group}
+                  </span>
+                  <ul
+                    role="group"
+                    aria-labelledby={`${listId}-group-${groupIndex}`}
+                    className="choice-select-group-options"
+                  >
+                    {options.map((option, index) =>
+                      option[groupBy] === group
+                        ? renderOption(option, index)
+                        : null,
+                    )}
+                  </ul>
+                </li>
+              ))
+            : options.map(renderOption)}
         </ul>
       )}
     </div>
   );
+}
+
+function EquipmentControls({ character, onUpdate }) {
+  return (
+    <>
+      <div className="equipment-grid">
+        <label className="field-label">
+          Weapon or attack
+          <div className="select-wrap">
+            <select
+              value={character.weapon}
+              onChange={(e) => onUpdate({ weapon: e.target.value })}
+            >
+              {weaponsFor(character).map((key) => (
+                <option value={key} key={key}>
+                  {WEAPONS[key].name}
+                  {WEAPONS[key].twoHanded ? " (two-handed)" : ""}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron" size={16} />
+          </div>
+        </label>
+        {hasStyle(character) && (
+          <div>
+            <label className="field-label">
+              Fighting style
+              <div className="select-wrap">
+                <select
+                  value={character.style}
+                  onChange={(e) => onUpdate({ style: e.target.value })}
+                >
+                  {STYLES.map((style) => (
+                    <option key={style.id} value={style.id}>
+                      {style.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron" size={16} />
+              </div>
+            </label>
+            <p className="equipment-help">
+              {STYLES.find((s) => s.id === character.style).description}.
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="equipment-toggles">
+        {[
+          "barbarian",
+          "fighter",
+          "paladin",
+          "ranger",
+          "cleric",
+          "druid",
+        ].includes(character.classId) && (
+          <label
+            className={`toggle-label ${!canShield(character) ? "disabled" : ""}`}
+          >
+            <input
+              type="checkbox"
+              checked={character.shield}
+              disabled={!canShield(character)}
+              onChange={(e) => onUpdate({ shield: e.target.checked })}
+            />
+            <span className="toggle-track" />
+            <span>
+              Equip a shield
+              <small>
+                {canShield(character)
+                  ? "+2 armor class"
+                  : "Requires a free hand"}
+              </small>
+            </span>
+          </label>
+        )}
+        {character.classId === "wizard" && (
+          <label className="toggle-label">
+            <input
+              type="checkbox"
+              checked={character.mageArmor}
+              onChange={(e) => onUpdate({ mageArmor: e.target.checked })}
+            />
+            <span className="toggle-track" />
+            <span>
+              Mage Armor active<small>AC becomes 13 + DEX</small>
+            </span>
+          </label>
+        )}
+      </div>
+      {character.classId === "druid" && (
+        <label className="field-label conditional-field">
+          Armor base (confirm with your DM)
+          <input
+            type="number"
+            min="0"
+            max="30"
+            value={character.druidArmor}
+            placeholder="Source AC is unclear"
+            onChange={(e) => onUpdate({ druidArmor: e.target.value })}
+          />
+          <span className="field-help">
+            DEX and a shield are added automatically. The original
+            table’s “2 + DEX” needs clarification.
+          </span>
+        </label>
+      )}
+      {character.weapon === "dualblades" && (
+        <p className="inline-note">
+          <Icon name="info" size={16} />
+          Both attacks are combined into 2d6 + DEX. This uses your bonus
+          action.
+        </p>
+      )}
+      {character.weapon === "tollthedead" && (
+        <p className="inline-note">
+          <Icon name="info" size={16} />
+          The table offers 1d8 / 1d12. This summary shows the 1d12
+          option; the target makes a WIS save.
+        </p>
+      )}
+      {["firebolt", "eldritchblast", "truestrike"].includes(
+        character.weapon,
+      ) && (
+        <p className="inline-note">
+          <Icon name="info" size={16} />
+          This is your selected damage option. Add it to your cantrips
+          with your DM; the table doesn’t define a complete cantrip
+          allowance.
+        </p>
+      )}
+    </>
+  );
+}
+
+function MagicControls({
+  character,
+  currentClass,
+  spellItems,
+  onUpdate,
+  onToggleSpell,
+}) {
+  return (
+    <div>
+      <div className="cantrip-row">
+        <span className="spell-section-label">CANTRIPS</span>
+        {currentClass.chooseCantrip ? (
+          <div className="cantrip-options">
+            {currentClass.cantrips.map((cantrip) => (
+              <label key={cantrip}>
+                <input
+                  type="radio"
+                  name="cantrip"
+                  checked={character.cantrip === cantrip}
+                  onChange={() => onUpdate({ cantrip })}
+                />
+                {cantrip}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p>{currentClass.cantrips.join(" · ")}</p>
+        )}
+      </div>
+      <div className="spell-count-row">
+        <span className="spell-section-label">SPELLS</span>
+        <span
+          className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
+        >
+          {character.spells.length}{" "}
+          <span>/ {currentClass.spellCount}</span>
+        </span>
+      </div>
+      <div
+        className="spell-grid"
+        role="group"
+        aria-label="Class spells"
+      >
+        {currentClass.spells.map((spell) => {
+          const checked = character.spells.includes(spell);
+          const detail = checked
+            ? spellItems.find((item) => item.text === spell)?.detail
+            : null;
+          return (
+            <label
+              key={spell}
+              className={`spell-choice ${checked ? "checked" : ""} ${!checked && character.spells.length >= currentClass.spellCount ? "at-limit" : ""}`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={
+                  !checked &&
+                  character.spells.length >= currentClass.spellCount
+                }
+                onChange={() => onToggleSpell(spell)}
+              />
+              <span className="checkbox-mark">
+                {checked && <Icon name="check" size={13} />}
+              </span>
+              <span>
+                <SpellName name={spell} />
+                {detail && (
+                  <span className="sheet-item-detail"> · {detail}</span>
+                )}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <p className="field-help">
+        Uncheck a spell to swap it for another.
+      </p>
+    </div>
+  );
+}
+
+function SheetSections({ character, stats, onUpdate, onToggleSpell }) {
+  const sections = summariseSheet(character, stats);
+  const showElfCantrip = Boolean(onUpdate && character.ancestry === "elf");
+  const showMagicControls = Boolean(onUpdate && stats.characterClass.spells);
+
+  if (
+    (showElfCantrip || showMagicControls) &&
+    !sections.some((section) => section.id === "magic")
+  ) {
+    sections.push({ id: "magic", title: "MAGIC & SPELLS", items: [] });
+  }
+
+  return sections.map((section) => (
+    <div className="sheet-section" key={section.id}>
+      <h3>{section.title}</h3>
+      {section.items.length > 0 && (!onUpdate || section.id === "traits") && (
+        <ul>
+          {section.items.map((item) => (
+            <li key={item.id}>
+              <SpellName name={item.text} />
+              {item.detail && (
+                <span className="sheet-item-detail"> · {item.detail}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {onUpdate && section.id === "equipment" && (
+        <EquipmentControls character={character} onUpdate={onUpdate} />
+      )}
+      {onUpdate && character.ancestry === "other" && section.id === "traits" && (
+        <label className="field-label conditional-field">
+          Your ancestry
+          <input
+            value={character.otherAncestry}
+            maxLength={120}
+            placeholder="A name for your roots"
+            onChange={(e) => onUpdate({ otherAncestry: e.target.value })}
+          />
+        </label>
+      )}
+      {showElfCantrip && section.id === "magic" && (
+        <label className="field-label conditional-field">
+          Extra elf cantrip
+          <input
+            value={character.elfCantrip}
+            maxLength={120}
+            placeholder="Choose a cantrip with your DM"
+            onChange={(e) => onUpdate({ elfCantrip: e.target.value })}
+          />
+        </label>
+      )}
+      {showMagicControls && section.id === "magic" && (
+        <MagicControls
+          character={character}
+          currentClass={stats.characterClass}
+          spellItems={section.items}
+          onUpdate={onUpdate}
+          onToggleSpell={onToggleSpell}
+        />
+      )}
+    </div>
+  ));
 }
 
 function Summary({ character, stats, onExport }) {
@@ -432,21 +742,7 @@ function Summary({ character, stats, onExport }) {
             </div>
           ))}
         </div>
-        {summariseSheet(c, stats).map((section) => (
-          <div className="sheet-section" key={section.id}>
-            <h3>{section.title}</h3>
-            <ul>
-              {section.items.map((item) => (
-                <li key={item.id}>
-                  <SpellName name={item.text} />
-                  {item.detail && (
-                    <span className="sheet-item-detail"> · {item.detail}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <SheetSections character={c} stats={stats} />
         {c.notes.trim() && (
           <div className="sheet-section print-notes">
             <h3>ADVENTURE NOTES</h3>
@@ -680,53 +976,20 @@ function App() {
                     label="Ancestry"
                     value={character.ancestry}
                     onChange={(ancestry) => update({ ancestry })}
-                    describedBy="ancestry-detail"
                     options={ANCESTRIES}
                   />
-                  <p id="ancestry-detail" className="choice-selection-detail">
-                    {
-                      ANCESTRIES.find(
-                        (ancestry) => ancestry.id === character.ancestry,
-                      )?.benefit
-                    }
-                  </p>
                 </div>
                 <div>
                   <ChoiceSelect
                     label="Class"
                     value={character.classId}
                     onChange={changeClass}
-                    describedBy="identity-class-detail"
                     options={CLASSES}
+                    groupBy="group"
                     showSelectedDetails={false}
                   />
-                  <p id="identity-class-detail" className="choice-selection-detail">
-                    {currentClass.description}
-                  </p>
                 </div>
               </div>
-              {character.ancestry === "other" && (
-                <label className="field-label conditional-field">
-                  Your ancestry
-                  <input
-                    value={character.otherAncestry}
-                    maxLength={120}
-                    placeholder="A name for your roots"
-                    onChange={(e) => update({ otherAncestry: e.target.value })}
-                  />
-                </label>
-              )}
-              {character.ancestry === "elf" && (
-                <label className="field-label conditional-field">
-                  Extra elf cantrip
-                  <input
-                    value={character.elfCantrip}
-                    maxLength={120}
-                    placeholder="Choose a cantrip with your DM"
-                    onChange={(e) => update({ elfCantrip: e.target.value })}
-                  />
-                </label>
-              )}
               <div
                 className="sheet-stats sheet-stats--no-bottom-border"
                 aria-live="polite"
@@ -791,7 +1054,16 @@ function App() {
                   className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
                   aria-live="polite"
                 >
-                  {stats.total === 6 && <Icon name="check" size={14} />}{" "}
+                  <Icon
+                    name={
+                      stats.total === 6
+                        ? "check"
+                        : stats.total < 6
+                          ? "triangleUp"
+                          : "triangleDown"
+                    }
+                    size={14}
+                  />{" "}
                   {signed(stats.total)} <span>/ +6</span>
                 </span>
               }
@@ -872,6 +1144,20 @@ function App() {
               </div> */}
             </Section>
 
+            <SheetSections
+              character={character}
+              stats={stats}
+              onUpdate={update}
+              onToggleSpell={toggleSpell}
+            />
+            <div className="builder-bottom">
+              <span>Built for the story you want to tell.</span>
+              <button className="reset-button" onClick={resetCharacter}>
+                <Icon name="reset" size={15} />
+                Start fresh
+              </button>
+            </div>
+
             <Section
               // icon="swords"
               // title="Find your calling"
@@ -918,198 +1204,6 @@ function App() {
                 {/* <strong>{currentClass.focus}</strong> ·{" "} */}
                 {currentClass.description}
               </p>
-              <div className="equipment-grid">
-                <label className="field-label">
-                  Weapon or attack
-                  <div className="select-wrap">
-                    <select
-                      value={character.weapon}
-                      onChange={(e) => update({ weapon: e.target.value })}
-                    >
-                      {weaponsFor(character).map((key) => (
-                        <option value={key} key={key}>
-                          {WEAPONS[key].name}
-                          {WEAPONS[key].twoHanded ? " (two-handed)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                    <Icon name="chevron" size={16} />
-                  </div>
-                </label>
-                {hasStyle(character) && (
-                  <label className="field-label">
-                    Fighting style
-                    <div className="select-wrap">
-                      <select
-                        value={character.style}
-                        onChange={(e) => update({ style: e.target.value })}
-                      >
-                        {STYLES.map((style) => (
-                          <option key={style.id} value={style.id}>
-                            {style.name}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon name="chevron" size={16} />
-                    </div>
-                  </label>
-                )}
-              </div>
-              <div className="equipment-toggles">
-                {[
-                  "barbarian",
-                  "fighter",
-                  "paladin",
-                  "ranger",
-                  "cleric",
-                  "druid",
-                ].includes(character.classId) && (
-                  <label
-                    className={`toggle-label ${!canShield(character) ? "disabled" : ""}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={character.shield}
-                      disabled={!canShield(character)}
-                      onChange={(e) => update({ shield: e.target.checked })}
-                    />
-                    <span className="toggle-track" />
-                    <span>
-                      Equip a shield
-                      <small>
-                        {canShield(character)
-                          ? "+2 armor class"
-                          : "Requires a free hand"}
-                      </small>
-                    </span>
-                  </label>
-                )}
-                {character.classId === "wizard" && (
-                  <label className="toggle-label">
-                    <input
-                      type="checkbox"
-                      checked={character.mageArmor}
-                      onChange={(e) => update({ mageArmor: e.target.checked })}
-                    />
-                    <span className="toggle-track" />
-                    <span>
-                      Mage Armor active<small>AC becomes 13 + DEX</small>
-                    </span>
-                  </label>
-                )}
-              </div>
-              {hasStyle(character) && (
-                <p className="equipment-help">
-                  {STYLES.find((s) => s.id === character.style).description}.
-                </p>
-              )}
-              {character.classId === "druid" && (
-                <label className="field-label conditional-field">
-                  Armor base (confirm with your DM)
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={character.druidArmor}
-                    placeholder="Source AC is unclear"
-                    onChange={(e) => update({ druidArmor: e.target.value })}
-                  />
-                  <span className="field-help">
-                    DEX and a shield are added automatically. The original
-                    table’s “2 + DEX” needs clarification.
-                  </span>
-                </label>
-              )}
-              {character.weapon === "dualblades" && (
-                <p className="inline-note">
-                  <Icon name="info" size={16} />
-                  Both attacks are combined into 2d6 + DEX. This uses your bonus
-                  action.
-                </p>
-              )}
-              {character.weapon === "tollthedead" && (
-                <p className="inline-note">
-                  <Icon name="info" size={16} />
-                  The table offers 1d8 / 1d12. This summary shows the 1d12
-                  option; the target makes a WIS save.
-                </p>
-              )}
-              {["firebolt", "eldritchblast", "truestrike"].includes(
-                character.weapon,
-              ) && (
-                <p className="inline-note">
-                  <Icon name="info" size={16} />
-                  This is your selected damage option. Add it to your cantrips
-                  with your DM; the table doesn’t define a complete cantrip
-                  allowance.
-                </p>
-              )}
-              <br />
-              {currentClass.spells && (
-                <div>
-                  <div className="cantrip-row">
-                    <span className="spell-section-label">CANTRIPS</span>
-                    {currentClass.chooseCantrip ? (
-                      <div className="cantrip-options">
-                        {currentClass.cantrips.map((cantrip) => (
-                          <label key={cantrip}>
-                            <input
-                              type="radio"
-                              name="cantrip"
-                              checked={character.cantrip === cantrip}
-                              onChange={() => update({ cantrip })}
-                            />
-                            {cantrip}
-                          </label>
-                        ))}
-                      </div>
-                    ) : (
-                      <p>{currentClass.cantrips.join(" · ")}</p>
-                    )}
-                  </div>
-                  <div className="spell-count-row">
-                    <span className="spell-section-label">SPELLS</span>
-                    <span
-                      className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
-                    >
-                      {character.spells.length}{" "}
-                      <span>/ {currentClass.spellCount}</span>
-                    </span>
-                  </div>
-                  <div
-                    className="spell-grid"
-                    role="group"
-                    aria-label="Class spells"
-                  >
-                    {currentClass.spells.map((spell) => {
-                      const checked = character.spells.includes(spell);
-                      return (
-                        <label
-                          key={spell}
-                          className={`spell-choice ${checked ? "checked" : ""} ${!checked && character.spells.length >= currentClass.spellCount ? "at-limit" : ""}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={
-                              !checked &&
-                              character.spells.length >= currentClass.spellCount
-                            }
-                            onChange={() => toggleSpell(spell)}
-                          />
-                          <span className="checkbox-mark">
-                            {checked && <Icon name="check" size={13} />}
-                          </span>
-                          <SpellName name={spell} />
-                        </label>
-                      );
-                    })}
-                  </div>
-                  <p className="field-help">
-                    Uncheck a spell to swap it for another.
-                  </p>
-                </div>
-              )}
 
               {currentClass.features.length > 0 && (
                 <details className="feature-details" open>
@@ -1410,13 +1504,6 @@ function App() {
                 </p>
               </div>
             </details>
-            <div className="builder-bottom">
-              <span>Built for the story you want to tell.</span>
-              <button className="reset-button" onClick={resetCharacter}>
-                <Icon name="reset" size={15} />
-                Start fresh
-              </button>
-            </div>
           </div>
           <Summary
             character={character}

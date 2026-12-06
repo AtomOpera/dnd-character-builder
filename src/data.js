@@ -140,7 +140,11 @@ export const CLASSES = [
     focus: "DEX",
     description: "Quick hands. Perfect timing.",
     features: [
-      { level: 1, text: "+1d6 damage when attacking.", sheetText: false },
+      {
+        level: 1,
+        text: "+1d6 damage when attacking.",
+        sheetText: "Backstabbing (+1d6 damage).",
+      },
       {
         level: 1,
         text: "Thieving and +3 proficiency dice.",

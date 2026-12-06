@@ -38,7 +38,9 @@ test('human and rogue dice combine without losing thieving or double-counting da
   assert.equal(dice[0].detail, 'Human +1 · Rogue +3');
   assert.match(textFor(sections), /Thieving/);
   assert.match(textFor(sections), /Cunning Action/);
-  assert.doesNotMatch(textFor(sections), /1d6/);
+  const backstabbing = itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text));
+  assert.deepEqual(backstabbing.map(item => item.text), ['Backstabbing (+1d6 damage).']);
+  assert.equal((calculate(character).damage.match(/\+ 1d6/g) ?? []).length, 1);
   assert.match(calculate(character).damage, /\+ 1d6$/);
   for (const patch of [{ classId: 'fighter', ancestry: 'human' }, { classId: 'rogue', ancestry: 'dwarf' }]) {
     const singleSource = allItems(summariseSheet(build(patch))).find(item => item.id === 'proficiency-dice');
@@ -141,10 +143,11 @@ test('all supported sheet choices retain each ability once across ancestry, clas
           assert.equal(new Set(section.items.map(item => item.id)).size, section.items.length, context);
           for (const item of section.items) assert.ok(item.text.trim(), context);
         }
-        assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:|Thieving and \+3|\+1d6 damage/i, context);
+        assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:|Thieving and \+3/i, context);
         assert.equal(allItems(sections).filter(item => /proficiency (?:die|dice)/.test(item.text)).length, stats.extraDice > 0 ? 1 : 0, context);
         if (stats.extraDice) assert.match(text, new RegExp(`\\+${stats.extraDice} extra proficiency`), context);
         assert.equal(allItems(sections).filter(item => /fighting style/i.test(item.text)).length, hasStyle(c) ? 1 : 0, context);
+        assert.equal(itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text)).length, c.classId === 'rogue' ? 1 : 0, context);
 
         for (const name of [...stats.cantrips, ...c.spells]) {
           assert.ok(names.has(key(name)) || (stats.weapon.spell && key(stats.weapon.name) === key(name)), `${context}: missing ${name}`);

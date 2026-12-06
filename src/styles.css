@@ -271,7 +271,6 @@ h1 em {
   align-items: start;
   gap: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
 }
 .identity-choices > div {
   min-width: 0;
@@ -427,7 +426,7 @@ textarea::placeholder {
   background: transparent;
   text-align: center;
   overflow: hidden;
-  row-gap: 8px;
+  row-gap: 2px;
 }
 .ability-label {
   justify-self: end;
@@ -570,6 +569,26 @@ textarea::placeholder {
   border: 1px solid #dedbd5;
   border-radius: 8px;
   box-shadow: 0 8px 24px #3823161a;
+}
+.choice-select-group-label {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.choice-select-group-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.choice-select-group-options .choice-select-option {
+  scroll-margin-top: 32px;
 }
 .choice-select-option {
   display: flex;
@@ -1036,7 +1055,7 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 22px 0 0;
+  margin: 22px 0 64px;
   gap: 16px;
   font-size: 12px;
   color: #a39786;
@@ -1653,7 +1672,7 @@ textarea {
   }
   .ability-card {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 4px;
+    row-gap: 2px;
   }
   .ability-label,
   .ability-value {
@@ -2189,7 +2208,7 @@ textarea {
 
   .form-section {
     margin: 0;
-    padding: 20px 0;
+    padding: 12px 0;
     border: 0;
     border-bottom: 1px solid #000;
     border-radius: 0;
@@ -2199,10 +2218,15 @@ textarea {
 
   .form-section:first-child {
     padding-top: 0;
+    padding-bottom: 4px;
+  }
+
+  .form-section:has(> .ability-grid) {
+    padding-block: 8px;
   }
 
   .section-heading {
-    margin-bottom: 14px;
+    margin-bottom: 6px;
   }
 
   .section-heading h2,
@@ -2582,9 +2606,9 @@ textarea {
   }
 
   .sheet-stats {
-    padding: 16px 0;
+    padding: 8px 0;
     border-bottom-color: #000;
-    row-gap: 16px;
+    row-gap: 12px;
   }
 
   .sheet-stats > div {
@@ -2620,6 +2644,37 @@ textarea {
     border-bottom: 1px solid #000;
   }
 
+  .builder-column > .sheet-section:has(
+    > .equipment-grid + .equipment-toggles:empty:last-child
+  ),
+  .builder-column > .sheet-section:has(
+    > .conditional-field:last-child > input:last-child
+  ) {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .sheet-section .equipment-grid {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .sheet-section .cantrip-row,
+  .sheet-section .equipment-help,
+  .sheet-section .inline-note,
+  .sheet-section .field-help {
+    margin-top: 12px;
+  }
+
+  .sheet-section .field-label > .field-help {
+    margin-top: 0;
+  }
+
+  .sheet-section .equipment-grid .equipment-help {
+    margin-top: 4px;
+  }
+
   .sheet-section h3 {
     margin: 0 0 4px;
     color: #000;
@@ -2640,6 +2695,38 @@ textarea {
 
   .sheet-section li::before {
     color: #000;
+  }
+
+  .form-section:has(> .ability-grid) .section-heading p,
+  .builder-column > .sheet-section .field-label,
+  .builder-column > .sheet-section .toggle-label,
+  .builder-column > .sheet-section .spell-section-label {
+    color: #555;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+  }
+
+  .builder-column > .sheet-section .field-label input,
+  .builder-column > .sheet-section .select-wrap select,
+  .builder-column > .sheet-section .cantrip-row > p,
+  .builder-column > .sheet-section .cantrip-options label,
+  .builder-column > .sheet-section .spell-choice {
+    color: #333;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  .builder-column > .sheet-section .toggle-label small,
+  .builder-column > .sheet-section .equipment-help,
+  .builder-column > .sheet-section .inline-note,
+  .builder-column > .sheet-section .field-help,
+  .builder-column > .sheet-section .sheet-item-detail {
+    color: #666;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 400;
   }
 
   .sheet-readiness,
@@ -2736,12 +2823,17 @@ textarea {
   }
 
   .form-section {
-    padding: 16px 0;
+    padding: 12px 0;
   }
 
   .field-label input,
   .select-wrap select,
   textarea {
+    font-size: 16px;
+  }
+
+  .builder-column > .sheet-section .field-label input,
+  .builder-column > .sheet-section .select-wrap select {
     font-size: 16px;
   }
 

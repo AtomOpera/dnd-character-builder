@@ -34,8 +34,8 @@ export function summariseSheet(character, stats = calculate(character)) {
   }
 
   stats.features.forEach((feature, index) => {
-    // The chosen style, calculated damage, and selected spell carry the more
-    // useful version of these rules elsewhere on the sheet.
+    // The chosen style and selected spell carry the more useful version of
+    // these rules elsewhere on the sheet.
     if (feature.sheetText === false || feature.spell) return;
     traits.push({ id: `class-${index}`, text: feature.sheetText ?? feature.text });
   });
