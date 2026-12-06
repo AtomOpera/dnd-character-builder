@@ -206,7 +206,14 @@ function ClassChoiceDetails({ characterClass }) {
   );
 }
 
-function ChoiceSelect({ label, value, onChange, describedBy, options }) {
+function ChoiceSelect({
+  label,
+  value,
+  onChange,
+  describedBy,
+  options,
+  showSelectedDetails = true,
+}) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef(null);
@@ -303,8 +310,12 @@ function ChoiceSelect({ label, value, onChange, describedBy, options }) {
         <Icon name={selected?.icon || "swords"} size={18} />
         <span className="choice-option-copy">
           <strong>{selected?.name || "Choose a class"}</strong>
-          {selected?.focus && <span>· {selected.focus} ·</span>}
-          <ClassChoiceDetails characterClass={selected} />
+          {showSelectedDetails && (
+            <>
+              {selected?.focus && <span>· {selected.focus} ·</span>}
+              <ClassChoiceDetails characterClass={selected} />
+            </>
+          )}
         </span>
         <Icon name="chevron" size={16} className={open ? "is-open" : ""} />
       </button>
@@ -518,6 +529,7 @@ function App() {
 
   function changeClass(classId) {
     const nextClass = CLASSES.find((c) => c.id === classId);
+    setClassGroup(nextClass.group);
     update({
       classId,
       spells: [],
@@ -662,20 +674,37 @@ function App() {
                 </label>
               </div>
               <br />
-              <ChoiceSelect
-                label="Ancestry"
-                value={character.ancestry}
-                onChange={(ancestry) => update({ ancestry })}
-                describedBy="ancestry-detail"
-                options={ANCESTRIES}
-              />
-              <p id="ancestry-detail" className="choice-selection-detail">
-                {
-                  ANCESTRIES.find(
-                    (ancestry) => ancestry.id === character.ancestry,
-                  )?.benefit
-                }
-              </p>
+              <div className="identity-choices">
+                <div>
+                  <ChoiceSelect
+                    label="Ancestry"
+                    value={character.ancestry}
+                    onChange={(ancestry) => update({ ancestry })}
+                    describedBy="ancestry-detail"
+                    options={ANCESTRIES}
+                  />
+                  <p id="ancestry-detail" className="choice-selection-detail">
+                    {
+                      ANCESTRIES.find(
+                        (ancestry) => ancestry.id === character.ancestry,
+                      )?.benefit
+                    }
+                  </p>
+                </div>
+                <div>
+                  <ChoiceSelect
+                    label="Class"
+                    value={character.classId}
+                    onChange={changeClass}
+                    describedBy="identity-class-detail"
+                    options={CLASSES}
+                    showSelectedDetails={false}
+                  />
+                  <p id="identity-class-detail" className="choice-selection-detail">
+                    {currentClass.description}
+                  </p>
+                </div>
+              </div>
               {character.ancestry === "other" && (
                 <label className="field-label conditional-field">
                   Your ancestry
