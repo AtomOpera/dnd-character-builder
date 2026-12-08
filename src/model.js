@@ -7,7 +7,7 @@ export const DEFAULT_CHARACTER = {
   name: '', level: 1, edition: '5.5e', ancestry: 'human', otherAncestry: '', elfCantrip: '', classId: 'fighter',
   abilities: { str: 2, dex: 2, con: 1, int: 0, wis: 1, cha: 0 },
   weapon: 'longsword', shield: true, style: 'dueling', mageArmor: false, druidArmor: '',
-  spells: [], cantrip: 'Mage Hand', notes: '',
+  spells: [], spellChecks: [], cantrip: 'Mage Hand', notes: '',
 };
 
 export const signed = value => value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
@@ -36,6 +36,11 @@ export function normaliseCharacter(input = {}) {
   c.druidArmor = c.druidArmor === '' || !Number.isFinite(Number(c.druidArmor)) ? '' : Math.min(30, Math.max(0, Number(c.druidArmor)));
   c.spellSelections = normaliseSpellSelections(source, currentClass);
   c.spells = c.spellSelections.filter(Boolean);
+  const savedSpellChecks = Array.isArray(source.spellChecks) ? source.spellChecks : [];
+  c.spellChecks = Array.from(
+    { length: currentClass.spellCounterCount ?? 0 },
+    (_, index) => savedSpellChecks[index] === true,
+  );
   const defaults = defaultCantripsFor(currentClass);
   const allowedCantrips = cantripsFor(c);
   const savedCantrips = Array.isArray(source.cantrips)

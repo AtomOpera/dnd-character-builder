@@ -54,3 +54,37 @@ test('selector choices retain spell effects, readiness, and shared Mage Armor be
   const cleric = build({ classId: 'cleric', spellSelections: ['Healing Word'] });
   assert.equal(summariseSheet(cleric).find(section => section.id === 'magic').items.find(item => item.text === 'Healing Word').detail, '2d4 + WIS');
 });
+
+test('level-one spell counters have three wizard boxes and two for other casters', () => {
+  const counts = { wizard: 3, warlock: 2, bard: 2, cleric: 2, druid: 2 };
+  for (const characterClass of CLASSES) {
+    const character = build({ classId: characterClass.id, level: 1 });
+    assert.deepEqual(character.spellChecks, Array(counts[characterClass.id] ?? 0).fill(false));
+  }
+  assert.equal(build({ classId: 'wizard' }).spellSelections.length, 6);
+  assert.equal(build({ classId: 'cleric' }).spellSelections.length, 4);
+});
+
+test('checked spell boxes persist in position separately from selected spells and stats', () => {
+  const wizard = build({
+    classId: 'wizard',
+    spells: ['Detect Magic', 'False Life', 'Find Familiar', 'Mage Armor', 'Shield', 'Silent Image'],
+    spellChecks: [true, false, true],
+  });
+  const reloaded = build(JSON.parse(JSON.stringify(wizard)));
+  assert.deepEqual(reloaded.spellChecks, [true, false, true]);
+  assert.equal(reloaded.spellChecks.filter(Boolean).length, 2);
+  const changed = build({ ...reloaded, spellChecks: [false, false, true] });
+  assert.equal(changed.spellChecks.filter(Boolean).length, 1);
+  assert.deepEqual(changed.spells, wizard.spells);
+  assert.deepEqual(calculate(changed), calculate(wizard));
+});
+
+test('spell counter saves reject invalid checks and trim excess boxes', () => {
+  for (const spellChecks of [null, 'true', 1, { 0: true }]) {
+    assert.deepEqual(build({ classId: 'wizard', spellChecks }).spellChecks, [false, false, false]);
+  }
+  assert.deepEqual(build({ classId: 'wizard', spellChecks: [true, false, 'true', true] }).spellChecks, [true, false, false]);
+  assert.deepEqual(build({ classId: 'cleric', spellChecks: [false, true, true] }).spellChecks, [false, true]);
+  assert.deepEqual(build({ classId: 'fighter', spellChecks: [true, true] }).spellChecks, []);
+});

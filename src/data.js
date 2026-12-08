@@ -166,6 +166,7 @@ export const CLASSES = [
     chooseCantrip: true,
     cantrips: ["Mage Hand", "Minor Illusion"],
     spellCount: 4,
+    spellCounterCount: 2,
     spells: [
       "Detect Magic",
       "Dissonant Whispers",
@@ -196,6 +197,7 @@ export const CLASSES = [
     description: "Guidance, healing, and conviction.",
     cantrips: ["Guidance", "Thaumaturgy"],
     spellCount: 4,
+    spellCounterCount: 2,
     spells: ["Bless", "Cure Wounds", "Detect Magic", "Healing Word"],
     features: [
       {
@@ -219,6 +221,7 @@ export const CLASSES = [
     description: "Wild magic. A natural connection.",
     cantrips: ["Guidance", "Shape Water"],
     spellCount: 4,
+    spellCounterCount: 2,
     spells: ["Entangle", "Goodberry", "Detect Magic", "Healing Word"],
     features: [
       {
@@ -248,6 +251,7 @@ export const CLASSES = [
     chooseCantrip: true,
     cantrips: ["Mage Hand", "Minor Illusion"],
     spellCount: 2,
+    spellCounterCount: 2,
     spells: ["Armor of Agathys", "Detect Magic", "Hex", "Hellish Rebuke"],
     features: [
       { level: 1, text: "5.5e: Familiar+. 5e: no invocations." },
@@ -272,6 +276,7 @@ export const CLASSES = [
     description: "Curiosity is its own kind of magic.",
     cantrips: ["Mage Hand", "Minor Illusion"],
     spellCount: 6,
+    spellCounterCount: 3,
     spells: [
       "Detect Magic",
       "False Life",

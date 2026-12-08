@@ -418,22 +418,20 @@ function EquipmentControls({ character, onUpdate }) {
         </div>
         {hasStyle(character) && (
           <div>
-            <label className="field-label">
-              Fighting style
-              <div className="select-wrap">
-                <select
-                  value={character.style}
-                  onChange={(e) => onUpdate({ style: e.target.value })}
-                >
-                  {STYLES.map((style) => (
-                    <option key={style.id} value={style.id}>
-                      {style.name}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="chevron" size={16} />
-              </div>
-            </label>
+            <div className="field-label compact-field">
+              <span>Fighting style</span>
+              <ChoiceSelect
+                label="Fighting style"
+                value={character.style}
+                onChange={(style) => onUpdate({ style })}
+                options={STYLES.map((style) => ({
+                  id: style.id,
+                  name: style.name,
+                }))}
+                showSelectedDetails={false}
+                compact
+              />
+            </div>
             <p className="equipment-help">
               {STYLES.find((s) => s.id === character.style).description}.
             </p>
@@ -514,9 +512,7 @@ function EquipmentControls({ character, onUpdate }) {
           option; the target makes a WIS save.
         </p>
       )}
-      {["firebolt", "eldritchblast", "truestrike"].includes(
-        character.weapon,
-      ) && (
+      {["firebolt", "eldritchblast"].includes(character.weapon) && (
         <p className="inline-note">
           <Icon name="info" size={16} />
           This is your selected damage option. Add it to your cantrips
@@ -530,10 +526,11 @@ function EquipmentControls({ character, onUpdate }) {
 
 function MagicControls({
   character,
-  currentClass,
   spellItems,
   onUpdate,
 }) {
+  const checkedSpellCount = character.spellChecks.filter(Boolean).length;
+
   return (
     <div className="magic-controls">
       <div className="cantrip-row">
@@ -588,15 +585,26 @@ function MagicControls({
           })}
         </div>
       </div>
-      <div className="spell-count-row">
-        <span
-          className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
-        >
-          {character.spells.length}{" "}
-          <span>/ {currentClass.spellCount}</span>
+      <div className="spell-count-row" role="group" aria-label="Spells used">
+        <span className="spell-section-label">Spells used</span>
+        {character.spellChecks.map((checked, index) => (
+          <input
+            key={index}
+            className="spell-counter-checkbox"
+            type="checkbox"
+            aria-label={`Spell counter box ${index + 1}`}
+            checked={checked}
+            onChange={(event) => onUpdate({
+              spellChecks: character.spellChecks.map((value, slot) =>
+                slot === index ? event.target.checked : value,
+              ),
+            })}
+          />
+        ))}
+        <span className="spell-counter-total" aria-live="polite" aria-atomic="true">
+          {checkedSpellCount} / {character.spellChecks.length}
         </span>
       </div>
-      <p className="field-help">Choose a different spell to swap it.</p>
     </div>
   );
 }
@@ -659,7 +667,6 @@ function SheetSections({ character, stats, onUpdate }) {
       {showMagicControls && section.id === "magic" && (
         <MagicControls
           character={character}
-          currentClass={stats.characterClass}
           spellItems={section.items}
           onUpdate={onUpdate}
         />
@@ -830,6 +837,7 @@ function App() {
       classId,
       spells: [],
       spellSelections: [],
+      spellChecks: [],
       weapon: weaponsFor({ ...character, classId })[
         nextClass.group === "Casters" ? 1 : 0
       ],
@@ -1149,6 +1157,12 @@ function App() {
                 Start fresh
               </button>
             </div>
+
+            {currentClass.spells && (
+              <p className="field-help spell-swap-help">
+                Choose a different spell to swap it.
+              </p>
+            )}
 
             <Section
               // icon="swords"

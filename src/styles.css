@@ -2518,6 +2518,13 @@ textarea {
     line-height: 18px;
   }
 
+  .builder-column > .spell-swap-help {
+    margin: 0;
+    color: #666;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
   .reset-button,
   .export-button {
     color: #000;
@@ -2851,9 +2858,29 @@ textarea {
   }
 
   .builder-column > .sheet-section .spell-count-row {
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--sheet-item-gap);
     margin: 0;
+  }
+
+  .spell-counter-checkbox {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #000;
+    cursor: pointer;
+  }
+
+  .spell-counter-checkbox:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+  }
+
+  .spell-counter-total {
+    color: #666;
+    font-size: 12px;
+    line-height: 18px;
   }
 
   .builder-column > .sheet-section .cantrip-options,
