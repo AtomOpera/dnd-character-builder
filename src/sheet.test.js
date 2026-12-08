@@ -125,7 +125,7 @@ test('all supported sheet choices retain each ability once across ancestry, clas
         ...(characterClass.spells ?? []),
       ]) : [''];
       for (const elfCantrip of elfChoices) {
-        const c = build({ ...base, weapon, style, shield, mageArmor, cantrip, spells, elfCantrip });
+        const c = build({ ...base, weapon, style, shield, mageArmor, cantrip, cantrips: characterClass.chooseCantrip ? [cantrip] : base.cantrips, spells, spellSelections: undefined, elfCantrip });
         const stats = calculate(c);
         const sections = summariseSheet(c, stats);
         const text = textFor(sections);

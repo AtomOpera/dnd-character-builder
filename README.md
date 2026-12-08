@@ -41,10 +41,10 @@ The original pasted table is preserved in `SOURCE.txt`. The builder implements t
 - Only levels 1 and 2 are offered because later progression is not supplied.
 - Level 1 HP uses the class's listed starting die + CON. Level 2 adds an average hit-die gain (half the die + 1) + CON. Dwarves add 1 HP per level. Total HP is at least the character's level. This average-gain assumption is disclosed in the interface.
 - The druid's AC entry is ambiguous. AC stays unset until the player enters a base armor value; DEX and a shield are then added.
-- The warlock list says “2 of 2” while naming four spells. Players choose two of those four.
+- Spell dropdown counts follow the requested simplified builder: six for wizard, two for warlock, and four for bard, cleric and druid. Each uses the existing small class list and excludes spells selected in another dropdown. Existing saved selections are retained; empty selectors can be cleared with “Choose a spell”.
 - Paladin and ranger spell names are not supplied, so their magic appears as a feature rather than an invented spell list.
 - Proficiency dice show only the extra dice specifically listed (human and rogue). Attack proficiency is the table's fixed +2.
-- The table's selected cantrips are shown as given. Alternative damage cantrips are selectable, with a reminder to confirm the complete allowance with the DM.
+- Class cantrip slots start with the table's choices and can be changed independently using compact selectors. Slot counts still follow the simplified table. Options stay intentionally small: original choices plus Light for bard, cleric and wizard, Prestidigitation for warlock, and Message for druids using 5.5e. Elf extra cantrips use the same compact selector and small wizard list, excluding selected class cantrips. Existing saved single-cantrip choices migrate automatically.
 - Rogue dual-wielding is combined into one attack and marked as using the bonus action. The source's +1d6 rogue damage is included in the summary.
 - 5e edition notes remove the 5.5e True Strike weapon option. The table mixes editions in some features; those features retain their edition labels.
 
@@ -55,6 +55,8 @@ Saved data stays in this browser's local storage under `character-forge-v1`. Exp
 - `src/main.jsx`: React interface, local persistence, print and export actions.
 - `src/styles.css`: responsive design and print layout.
 - `src/data.js`: class, ancestry, equipment, and spell options from the table.
+- `src/cantrips.js`: small cantrip option lists and table defaults.
+- `src/spells.js`: spell selector validation, saved-choice migration, and remaining options.
 - `src/model.js`: character validation and calculations.
 - `src/model.test.js`: focused calculation tests.
 - `src/sheet.js`: sheet presentation and rules for consolidating overlapping abilities.

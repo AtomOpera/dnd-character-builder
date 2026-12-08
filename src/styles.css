@@ -2644,14 +2644,57 @@ textarea {
     border-bottom: 1px solid #000;
   }
 
+  .builder-column > .sheet-section {
+    --sheet-item-gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sheet-item-gap);
+  }
+
+  .builder-column > .sheet-section > ul,
+  .builder-column > .sheet-section .magic-controls,
+  .builder-column > .sheet-section .equipment-grid > div:has(> .field-label) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sheet-item-gap);
+  }
+
+  .builder-column > .sheet-section .equipment-grid,
+  .builder-column > .sheet-section .equipment-toggles,
+  .builder-column > .sheet-section .field-label,
+  .builder-column > .sheet-section .inline-note {
+    gap: var(--sheet-item-gap);
+  }
+
+  .builder-column > .sheet-section .equipment-toggles:empty {
+    display: none;
+  }
+
+  .builder-column > .sheet-section .toggle-label {
+    margin-top: 0;
+    gap: var(--sheet-item-gap);
+  }
+
+  .builder-column > .sheet-section .toggle-label small {
+    margin-top: var(--sheet-item-gap);
+  }
+
+  .builder-column > .sheet-section--traits,
   .builder-column > .sheet-section:has(
     > .equipment-grid + .equipment-toggles:empty:last-child
   ),
   .builder-column > .sheet-section:has(
     > .conditional-field:last-child > input:last-child
-  ) {
+  ),
+  .builder-column > .sheet-section:has(> .conditional-field.compact-field:last-child) {
     padding-bottom: 0;
     border-bottom: 0;
+  }
+
+  .builder-column > .sheet-section > h3,
+  .builder-column > .sheet-section > .conditional-field {
+    margin: 0;
+    padding-top: 0;
   }
 
   .sheet-section .equipment-grid {
@@ -2660,19 +2703,10 @@ textarea {
     border-top: 0;
   }
 
-  .sheet-section .cantrip-row,
-  .sheet-section .equipment-help,
-  .sheet-section .inline-note,
-  .sheet-section .field-help {
-    margin-top: 12px;
-  }
-
-  .sheet-section .field-label > .field-help {
-    margin-top: 0;
-  }
-
-  .sheet-section .equipment-grid .equipment-help {
-    margin-top: 4px;
+  .builder-column > .sheet-section .equipment-help,
+  .builder-column > .sheet-section .inline-note,
+  .builder-column > .sheet-section .field-help {
+    margin: 0;
   }
 
   .sheet-section h3 {
@@ -2727,6 +2761,140 @@ textarea {
     font-size: 12px;
     line-height: 18px;
     font-weight: 400;
+  }
+
+  .builder-column > .sheet-section .compact-field {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .choice-select--compact {
+    width: fit-content;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .choice-select--compact .choice-select-trigger {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-bottom-color: #000;
+    border-radius: 0;
+    color: #333;
+    background: #fff;
+    line-height: 20px;
+  }
+
+  .choice-select--compact .choice-select-trigger .choice-option-copy {
+    display: block;
+    flex: 0 1 auto;
+  }
+
+  .choice-select--compact .choice-select-trigger .choice-option-copy > strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #333;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  .choice-select--compact .choice-select-menu {
+    right: auto;
+    padding: 4px;
+    gap: 0;
+    width: max-content;
+    min-width: 180px;
+    max-width: min(300px, calc(100vw - 32px));
+  }
+
+  .choice-select--compact .choice-select-option {
+    padding: 6px 8px;
+  }
+
+  .choice-select--compact .choice-select-option::before {
+    content: none;
+  }
+
+  .choice-select--compact .choice-select-option .choice-option-copy > strong {
+    font-weight: 400;
+  }
+
+  .compact-field > .choice-select--compact {
+    position: static;
+  }
+
+  .compact-field .choice-select--compact .choice-select-menu {
+    left: 0;
+    max-width: 100%;
+  }
+
+  .builder-column > .sheet-section .cantrip-row,
+  .builder-column > .sheet-section .spell-row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sheet-item-gap);
+    margin: 0;
+  }
+
+  .cantrip-row > .spell-section-label,
+  .spell-row > .spell-section-label {
+    padding-block: 7px;
+  }
+
+  .builder-column > .sheet-section .spell-count-row {
+    justify-content: flex-end;
+    gap: var(--sheet-item-gap);
+    margin: 0;
+  }
+
+  .builder-column > .sheet-section .cantrip-options,
+  .builder-column > .sheet-section .spell-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--sheet-item-gap);
+    min-width: 0;
+  }
+
+  .builder-column > .sheet-section .cantrip-options {
+    flex-wrap: nowrap;
+  }
+
+  .cantrip-options > .choice-select--compact {
+    flex: 0 1 auto;
+  }
+
+  .spell-picker > .choice-select--compact {
+    width: 100%;
+  }
+
+  .cantrip-options > .choice-select--compact:nth-child(n + 2) .choice-select-menu {
+    left: auto;
+    right: 0;
+  }
+
+  .spell-picker {
+    display: flex;
+    flex: 0 1 auto;
+    max-width: calc((100% - 8px) / 2);
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    gap: var(--sheet-item-gap, 8px);
+  }
+
+  .spell-picker:nth-child(even) .choice-select-menu {
+    left: auto;
+    right: 0;
   }
 
   .sheet-readiness,

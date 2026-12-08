@@ -19,6 +19,12 @@ import {
   canShield,
 } from "./model.js";
 import { summariseSheet } from "./sheet.js";
+import { spellChoicesFor } from "./spells.js";
+import {
+  cantripChoicesFor,
+  defaultCantripsFor,
+  elfCantripsFor,
+} from "./cantrips.js";
 import "./styles.css";
 
 function SpellName({ name }) {
@@ -214,6 +220,9 @@ function ChoiceSelect({
   options,
   showSelectedDetails = true,
   groupBy,
+  compact = false,
+  placeholder = "Choose a class",
+  renderName = (name) => name,
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -309,10 +318,10 @@ function ChoiceSelect({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(option)}
     >
-      <Icon name={option.icon} size={18} />
+      {(!compact || option.icon) && <Icon name={option.icon} size={18} />}
       <span className="choice-option-copy">
         <strong>
-          {option.name}
+          {renderName(option.name)}
           {option.focus && (
             <span className="choice-option-focus">{option.focus}</span>
           )}
@@ -325,12 +334,13 @@ function ChoiceSelect({
   );
 
   return (
-    <div className="choice-select" ref={rootRef}>
+    <div className={`choice-select${compact ? " choice-select--compact" : ""}`} ref={rootRef}>
       <button
         type="button"
         className="choice-select-trigger"
         role="combobox"
         aria-label={label}
+        title={compact ? selected?.name || placeholder : undefined}
         aria-describedby={describedBy}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -339,9 +349,9 @@ function ChoiceSelect({
         onClick={() => (open ? setOpen(false) : showOptions())}
         onKeyDown={handleKeyDown}
       >
-        <Icon name={selected?.icon || "swords"} size={18} />
+        {!compact && <Icon name={selected?.icon || "swords"} size={18} />}
         <span className="choice-option-copy">
-          <strong>{selected?.name || "Choose a class"}</strong>
+          <strong>{renderName(selected?.name || placeholder)}</strong>
           {showSelectedDetails && (
             <>
               {selected?.focus && <span>· {selected.focus} ·</span>}
@@ -392,23 +402,20 @@ function EquipmentControls({ character, onUpdate }) {
   return (
     <>
       <div className="equipment-grid">
-        <label className="field-label">
-          Weapon or attack
-          <div className="select-wrap">
-            <select
-              value={character.weapon}
-              onChange={(e) => onUpdate({ weapon: e.target.value })}
-            >
-              {weaponsFor(character).map((key) => (
-                <option value={key} key={key}>
-                  {WEAPONS[key].name}
-                  {WEAPONS[key].twoHanded ? " (two-handed)" : ""}
-                </option>
-              ))}
-            </select>
-            <Icon name="chevron" size={16} />
-          </div>
-        </label>
+        <div className="field-label compact-field">
+          <span>Weapon or attack</span>
+          <ChoiceSelect
+            label="Weapon or attack"
+            value={character.weapon}
+            onChange={(weapon) => onUpdate({ weapon })}
+            options={weaponsFor(character).map((key) => ({
+              id: key,
+              name: `${WEAPONS[key].name}${WEAPONS[key].twoHanded ? " (two-handed)" : ""}`,
+            }))}
+            showSelectedDetails={false}
+            compact
+          />
+        </div>
         {hasStyle(character) && (
           <div>
             <label className="field-label">
@@ -526,32 +533,62 @@ function MagicControls({
   currentClass,
   spellItems,
   onUpdate,
-  onToggleSpell,
 }) {
   return (
-    <div>
+    <div className="magic-controls">
       <div className="cantrip-row">
-        <span className="spell-section-label">CANTRIPS</span>
-        {currentClass.chooseCantrip ? (
-          <div className="cantrip-options">
-            {currentClass.cantrips.map((cantrip) => (
-              <label key={cantrip}>
-                <input
-                  type="radio"
-                  name="cantrip"
-                  checked={character.cantrip === cantrip}
-                  onChange={() => onUpdate({ cantrip })}
+        <span className="spell-section-label">Cantrips</span>
+        <div className="cantrip-options">
+          {character.cantrips.map((cantrip, index) => (
+            <ChoiceSelect
+              key={index}
+              label={`Cantrip ${index + 1}`}
+              value={cantrip}
+              onChange={(nextCantrip) => onUpdate({
+                cantrips: character.cantrips.map((name, slot) =>
+                  slot === index ? nextCantrip : name,
+                ),
+              })}
+              options={cantripChoicesFor(character, index)
+                .map((name) => ({ id: name, name }))}
+              showSelectedDetails={false}
+              compact
+            />
+          ))}
+        </div>
+      </div>
+      <div className="spell-row">
+        <span className="spell-section-label">Spells</span>
+        <div className="spell-grid" role="group" aria-label="Class spells">
+          {character.spellSelections.map((spell, index) => {
+            const detail = spellItems.find((item) => item.text === spell)?.detail;
+            return (
+              <div className="spell-picker" key={index}>
+                <ChoiceSelect
+                  label={`Spell ${index + 1}`}
+                  value={spell}
+                  placeholder="Choose a spell"
+                  onChange={(nextSpell) => onUpdate({
+                    spellSelections: character.spellSelections.map((name, slot) =>
+                      slot === index ? nextSpell : name,
+                    ),
+                  })}
+                  options={[
+                    { id: "", name: "Choose a spell" },
+                    ...spellChoicesFor(character, index)
+                      .map((name) => ({ id: name, name })),
+                  ]}
+                  renderName={(name) => <SpellName name={name} />}
+                  showSelectedDetails={false}
+                  compact
                 />
-                {cantrip}
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p>{currentClass.cantrips.join(" · ")}</p>
-        )}
+                {detail && <span className="sheet-item-detail">{detail}</span>}
+              </div>
+            );
+          })}
+        </div>
       </div>
       <div className="spell-count-row">
-        <span className="spell-section-label">SPELLS</span>
         <span
           className={`points-badge ${character.spells.length === currentClass.spellCount ? "valid" : ""}`}
         >
@@ -559,51 +596,12 @@ function MagicControls({
           <span>/ {currentClass.spellCount}</span>
         </span>
       </div>
-      <div
-        className="spell-grid"
-        role="group"
-        aria-label="Class spells"
-      >
-        {currentClass.spells.map((spell) => {
-          const checked = character.spells.includes(spell);
-          const detail = checked
-            ? spellItems.find((item) => item.text === spell)?.detail
-            : null;
-          return (
-            <label
-              key={spell}
-              className={`spell-choice ${checked ? "checked" : ""} ${!checked && character.spells.length >= currentClass.spellCount ? "at-limit" : ""}`}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                disabled={
-                  !checked &&
-                  character.spells.length >= currentClass.spellCount
-                }
-                onChange={() => onToggleSpell(spell)}
-              />
-              <span className="checkbox-mark">
-                {checked && <Icon name="check" size={13} />}
-              </span>
-              <span>
-                <SpellName name={spell} />
-                {detail && (
-                  <span className="sheet-item-detail"> · {detail}</span>
-                )}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      <p className="field-help">
-        Uncheck a spell to swap it for another.
-      </p>
+      <p className="field-help">Choose a different spell to swap it.</p>
     </div>
   );
 }
 
-function SheetSections({ character, stats, onUpdate, onToggleSpell }) {
+function SheetSections({ character, stats, onUpdate }) {
   const sections = summariseSheet(character, stats);
   const showElfCantrip = Boolean(onUpdate && character.ancestry === "elf");
   const showMagicControls = Boolean(onUpdate && stats.characterClass.spells);
@@ -616,7 +614,7 @@ function SheetSections({ character, stats, onUpdate, onToggleSpell }) {
   }
 
   return sections.map((section) => (
-    <div className="sheet-section" key={section.id}>
+    <div className={`sheet-section sheet-section--${section.id}`} key={section.id}>
       <h3>{section.title}</h3>
       {section.items.length > 0 && (!onUpdate || section.id === "traits") && (
         <ul>
@@ -645,15 +643,18 @@ function SheetSections({ character, stats, onUpdate, onToggleSpell }) {
         </label>
       )}
       {showElfCantrip && section.id === "magic" && (
-        <label className="field-label conditional-field">
-          Extra elf cantrip
-          <input
+        <div className="field-label conditional-field compact-field">
+          <span>Extra elf cantrip</span>
+          <ChoiceSelect
+            label="Extra elf cantrip"
             value={character.elfCantrip}
-            maxLength={120}
-            placeholder="Choose a cantrip with your DM"
-            onChange={(e) => onUpdate({ elfCantrip: e.target.value })}
+            placeholder={character.elfCantrip.trim() || "Choose a cantrip"}
+            onChange={(elfCantrip) => onUpdate({ elfCantrip })}
+            options={elfCantripsFor(character).map((name) => ({ id: name, name }))}
+            showSelectedDetails={false}
+            compact
           />
-        </label>
+        </div>
       )}
       {showMagicControls && section.id === "magic" && (
         <MagicControls
@@ -661,7 +662,6 @@ function SheetSections({ character, stats, onUpdate, onToggleSpell }) {
           currentClass={stats.characterClass}
           spellItems={section.items}
           onUpdate={onUpdate}
-          onToggleSpell={onToggleSpell}
         />
       )}
     </div>
@@ -829,23 +829,16 @@ function App() {
     update({
       classId,
       spells: [],
+      spellSelections: [],
       weapon: weaponsFor({ ...character, classId })[
         nextClass.group === "Casters" ? 1 : 0
       ],
       shield: false,
+      cantrips: defaultCantripsFor(nextClass),
       cantrip: nextClass.cantrips?.[0] || "",
     });
   }
 
-  function toggleSpell(spell) {
-    const selected = character.spells.includes(spell);
-    if (!selected && character.spells.length >= currentClass.spellCount) return;
-    update({
-      spells: selected
-        ? character.spells.filter((s) => s !== spell)
-        : [...character.spells, spell],
-    });
-  }
 
   function exportCharacter() {
     const file = new Blob(
@@ -1148,7 +1141,6 @@ function App() {
               character={character}
               stats={stats}
               onUpdate={update}
-              onToggleSpell={toggleSpell}
             />
             <div className="builder-bottom">
               <span>Built for the story you want to tell.</span>
@@ -1487,7 +1479,7 @@ function App() {
                   <strong>Spell choices:</strong> the table’s warlock list says
                   “2 of 2” but names four spells; choose two of the four here.
                   Paladin and ranger spell names are not supplied. An elf’s
-                  extra cantrip is a free-text choice.
+                  extra cantrip uses the small wizard list.
                 </p>
                 {currentClass.legacy && (
                   <p>

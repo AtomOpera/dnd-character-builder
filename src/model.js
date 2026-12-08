@@ -1,4 +1,6 @@
 import { ABILITIES, ANCESTRIES, CLASSES, STYLES, WEAPONS, weaponsFor } from './data.js';
+import { cantripsFor, defaultCantripsFor } from './cantrips.js';
+import { normaliseSpellSelections } from './spells.js';
 
 export const STORAGE_KEY = 'character-forge-v1';
 export const DEFAULT_CHARACTER = {
@@ -32,8 +34,22 @@ export function normaliseCharacter(input = {}) {
   c.shield = Boolean(c.shield) && canShield(c);
   c.mageArmor = Boolean(c.mageArmor) && c.classId === 'wizard';
   c.druidArmor = c.druidArmor === '' || !Number.isFinite(Number(c.druidArmor)) ? '' : Math.min(30, Math.max(0, Number(c.druidArmor)));
-  c.spells = [...new Set(Array.isArray(c.spells) ? c.spells : [])].filter(s => currentClass.spells?.includes(s)).slice(0, currentClass.spellCount || 0);
-  if (!currentClass.cantrips?.includes(c.cantrip)) c.cantrip = currentClass.cantrips?.[0] || '';
+  c.spellSelections = normaliseSpellSelections(source, currentClass);
+  c.spells = c.spellSelections.filter(Boolean);
+  const defaults = defaultCantripsFor(currentClass);
+  const allowedCantrips = cantripsFor(c);
+  const savedCantrips = Array.isArray(source.cantrips)
+    ? source.cantrips
+    : currentClass.chooseCantrip ? [source.cantrip] : defaults;
+  c.cantrips = [];
+  for (const name of [...savedCantrips, ...defaults, ...allowedCantrips]) {
+    if (c.cantrips.length >= defaults.length) break;
+    if (typeof name === 'string' && allowedCantrips.includes(name) && !c.cantrips.includes(name)) {
+      c.cantrips.push(name);
+    }
+  }
+  // Keep the original field for older exports and single-cantrip saved characters.
+  c.cantrip = c.cantrips[0] || '';
   return c;
 }
 
@@ -65,5 +81,5 @@ export function calculate(c) {
   if (c.ancestry === 'elf' && !c.elfCantrip.trim()) missing.push('Choose your extra elf cantrip');
   if (characterClass.spellCount && c.spells.length !== characterClass.spellCount) missing.push(`Choose ${characterClass.spellCount - c.spells.length} more spell${characterClass.spellCount - c.spells.length === 1 ? '' : 's'}`);
   if (ac === null) missing.push('Set your druid armor base');
-  return { characterClass, ancestry, weapon, total, hp, ac, attack, damage, ability, missing, extraDice: (c.ancestry === 'human' ? 1 : 0) + (c.classId === 'rogue' ? 3 : 0), features: characterClass.features.filter(f => f.level <= c.level), cantrips: characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || [] };
+  return { characterClass, ancestry, weapon, total, hp, ac, attack, damage, ability, missing, extraDice: (c.ancestry === 'human' ? 1 : 0) + (c.classId === 'rogue' ? 3 : 0), features: characterClass.features.filter(f => f.level <= c.level), cantrips: c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []) };
 }

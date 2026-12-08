@@ -72,7 +72,8 @@ test('persisted state handles corrupt values and spell limits safely', () => {
   assert.deepEqual(corrupt.spells, []);
   assert.ok(Number.isFinite(calculate(corrupt).hp));
   const bard = build({ classId: 'bard', spells: ['Detect Magic', 'Healing Word', 'Silent Image'] });
-  assert.equal(bard.spells.length, 2);
+  assert.equal(bard.spells.length, 3);
+  assert.equal(bard.spellSelections.length, 4);
 });
 
 test('all offered attacks across classes, editions and levels calculate', () => {

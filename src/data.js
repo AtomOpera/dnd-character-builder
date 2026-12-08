@@ -165,7 +165,7 @@ export const CLASSES = [
     description: "A little charm goes a long way.",
     chooseCantrip: true,
     cantrips: ["Mage Hand", "Minor Illusion"],
-    spellCount: 2,
+    spellCount: 4,
     spells: [
       "Detect Magic",
       "Dissonant Whispers",
@@ -195,7 +195,7 @@ export const CLASSES = [
     focus: "WIS",
     description: "Guidance, healing, and conviction.",
     cantrips: ["Guidance", "Thaumaturgy"],
-    spellCount: 2,
+    spellCount: 4,
     spells: ["Bless", "Cure Wounds", "Detect Magic", "Healing Word"],
     features: [
       {
@@ -218,7 +218,7 @@ export const CLASSES = [
     focus: "WIS",
     description: "Wild magic. A natural connection.",
     cantrips: ["Guidance", "Shape Water"],
-    spellCount: 2,
+    spellCount: 4,
     spells: ["Entangle", "Goodberry", "Detect Magic", "Healing Word"],
     features: [
       {
@@ -271,7 +271,7 @@ export const CLASSES = [
     focus: "INT",
     description: "Curiosity is its own kind of magic.",
     cantrips: ["Mage Hand", "Minor Illusion"],
-    spellCount: 3,
+    spellCount: 6,
     spells: [
       "Detect Magic",
       "False Life",
