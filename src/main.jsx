@@ -29,8 +29,8 @@ import "./styles.css";
 
 function SpellName({ name }) {
   return (
-    <span>
-      {name}
+    <span className="spell-name">
+      <span className="spell-name-text">{name}</span>
       {RITUAL_SPELLS.includes(name) && (
         <>
           {" "}
