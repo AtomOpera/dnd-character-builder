@@ -2631,7 +2631,13 @@ textarea {
   }
 
   .sheet-stats > div {
+    padding-inline: 0;
     border-right: 0;
+    text-align: center;
+  }
+
+  .sheet-stats .stat-label {
+    justify-content: center;
   }
 
   .sheet-stats strong,

@@ -6,7 +6,7 @@ export const STORAGE_KEY = 'character-forge-v1';
 export const DEFAULT_CHARACTER = {
   name: '', level: 1, edition: '5.5e', ancestry: 'human', otherAncestry: '', elfCantrip: '', classId: 'fighter',
   abilities: { str: 2, dex: 2, con: 1, int: 0, wis: 1, cha: 0 },
-  weapon: 'longsword', shield: true, style: 'dueling', mageArmor: false, druidArmor: '',
+  weapon: 'longsword', shield: true, style: 'dueling', mageArmor: false,
   spells: [], spellChecks: [], cantrip: 'Mage Hand', notes: '',
 };
 
@@ -33,7 +33,6 @@ export function normaliseCharacter(input = {}) {
   if (!allowed.includes(c.weapon)) c.weapon = allowed.includes('truestrike') ? 'truestrike' : allowed[0];
   c.shield = Boolean(c.shield) && canShield(c);
   c.mageArmor = Boolean(c.mageArmor) && c.classId === 'wizard';
-  c.druidArmor = c.druidArmor === '' || !Number.isFinite(Number(c.druidArmor)) ? '' : Math.min(30, Math.max(0, Number(c.druidArmor)));
   c.spellSelections = normaliseSpellSelections(source, currentClass);
   c.spells = c.spellSelections.filter(Boolean);
   const savedSpellChecks = Array.isArray(source.spellChecks) ? source.spellChecks : [];
@@ -71,8 +70,7 @@ export function calculate(c) {
   if (characterClass.armor === 'medium') ac = 13 + Math.min(2, a.dex);
   if (characterClass.armor === 'light') ac = 12 + a.dex;
   if (characterClass.armor === 'wizard') ac = (c.mageArmor ? 13 : 10) + a.dex;
-  if (characterClass.armor === 'druid') ac = c.druidArmor === '' ? null : Number(c.druidArmor) + a.dex;
-  if (ac !== null) ac += (c.shield && canShield(c) ? 2 : 0) + (hasStyle(c) && c.style === 'defense' ? 1 : 0);
+  ac += (c.shield && canShield(c) ? 2 : 0) + (hasStyle(c) && c.style === 'defense' ? 1 : 0);
   const ability = weapon.ability === 'casting' ? characterClass.casting : weapon.ability;
   const attack = 2 + a[ability] + (hasStyle(c) && c.style === 'archery' && weapon.ranged ? 2 : 0);
   let damageBonus = weapon.save || ['firebolt', 'eldritchblast'].includes(weapon.id) ? 0 : a[ability];
@@ -85,6 +83,5 @@ export function calculate(c) {
   if (c.ancestry === 'other' && !c.otherAncestry.trim()) missing.push('Name your ancestry');
   if (c.ancestry === 'elf' && !c.elfCantrip.trim()) missing.push('Choose your extra elf cantrip');
   if (characterClass.spellCount && c.spells.length !== characterClass.spellCount) missing.push(`Choose ${characterClass.spellCount - c.spells.length} more spell${characterClass.spellCount - c.spells.length === 1 ? '' : 's'}`);
-  if (ac === null) missing.push('Set your druid armor base');
   return { characterClass, ancestry, weapon, total, hp, ac, attack, damage, ability, missing, extraDice: (c.ancestry === 'human' ? 1 : 0) + (c.classId === 'rogue' ? 3 : 0), features: characterClass.features.filter(f => f.level <= c.level), cantrips: c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []) };
 }

@@ -40,7 +40,7 @@ The original pasted table is preserved in `SOURCE.txt`. The builder implements t
 
 - Only levels 1 and 2 are offered because later progression is not supplied.
 - Level 1 HP uses the class's listed starting die + CON. Level 2 adds an average hit-die gain (half the die + 1) + CON. Dwarves add 1 HP per level. Total HP is at least the character's level. This average-gain assumption is disclosed in the interface.
-- The druid's AC entry is ambiguous. AC stays unset until the player enters a base armor value; DEX and a shield are then added.
+- Druids use the same light armor as bards and warlocks: 12 + DEX. They can also equip a shield for +2 AC when using a one-handed weapon or spell attack.
 - Spell dropdown counts follow the requested simplified builder: six for wizard, two for warlock, and four for bard, cleric and druid. Each uses the existing small class list and excludes spells selected in another dropdown. Existing saved selections are retained; empty selectors can be cleared with “Choose a spell”.
 - The spell counter has independent, saved checkboxes: three for wizard and two for every other caster at level 1. Its numerator is the number of checked boxes.
 - Paladin and ranger spell names are not supplied, so their magic appears as a feature rather than an invented spell list.

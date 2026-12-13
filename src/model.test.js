@@ -47,9 +47,33 @@ test('wizard spell attacks use INT, Mage Armor changes AC', () => {
   assert.equal(stats.damage, '1d8 +3');
 });
 
-test('druid AC remains unset until an armor base is provided', () => {
-  assert.equal(calculate(build({ classId: 'druid' })).ac, null);
-  assert.equal(calculate(build({ classId: 'druid', druidArmor: 12, shield: true })).ac, 16);
+test('druids share bard and warlock light armor and can add a shield', () => {
+  for (const edition of ['5e', '5.5e']) for (const level of [1, 2]) for (const dex of [-2, 0, 2, 3]) {
+    const patch = { edition, level, weapon: 'dagger', shield: false, abilities: { ...DEFAULT_CHARACTER.abilities, dex } };
+    const druid = build({ ...patch, classId: 'druid' });
+    assert.equal(calculate(druid).ac, 12 + dex);
+    for (const classId of ['bard', 'warlock']) {
+      assert.equal(calculate(druid).ac, calculate(build({ ...patch, classId })).ac);
+    }
+    assert.equal(calculate(build({ ...druid, shield: true })).ac, 14 + dex);
+  }
+});
+
+test('saved druid armor bases do not affect AC or character readiness', () => {
+  for (const druidArmor of ['', 12, 30]) {
+    const druid = build({ classId: 'druid', name: 'Willow', druidArmor, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'] });
+    const stats = calculate(druid);
+    assert.equal(stats.ac, 16);
+    assert.deepEqual(stats.missing, []);
+  }
+});
+
+test('druid shields work with a one-handed attack and require a free hand', () => {
+  for (const weapon of ['dagger', 'shillelagh', 'crossbow']) {
+    const druid = build({ classId: 'druid', weapon, shield: true });
+    assert.equal(druid.shield, weapon !== 'crossbow');
+    assert.equal(calculate(druid).ac, weapon === 'crossbow' ? 14 : 16);
+  }
 });
 
 test('rogue dual blades add table damage and extra proficiency dice', () => {
@@ -83,7 +107,7 @@ test('all offered attacks across classes, editions and levels calculate', () => 
       assert.ok(WEAPONS[weapon]);
       const stats = calculate(build({ ...character, weapon }));
       assert.ok(Number.isFinite(stats.hp));
-      assert.ok(stats.ac === null || Number.isFinite(stats.ac));
+      assert.ok(Number.isFinite(stats.ac));
       assert.ok(Number.isFinite(stats.attack));
       assert.ok(!stats.damage.includes('undefined'));
       assert.ok(!stats.damage.includes('NaN'));

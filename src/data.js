@@ -215,7 +215,7 @@ export const CLASSES = [
     group: "Casters",
     icon: "leaf",
     hp: 8,
-    armor: "druid",
+    armor: "light",
     casting: "wis",
     focus: "WIS",
     description: "Wild magic. A natural connection.",
@@ -236,7 +236,7 @@ export const CLASSES = [
       },
     ],
     legacy:
-      "The source says “AC 5e 2 + DEX, +2 with shield”. This is ambiguous. Enter an armor base with your DM to calculate AC.",
+      "AC is 12 + DEX, with +2 when a shield is equipped.",
   },
   {
     id: "warlock",

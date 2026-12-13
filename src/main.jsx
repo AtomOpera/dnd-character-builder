@@ -488,23 +488,6 @@ function EquipmentControls({ character, onUpdate }) {
           </label>
         )}
       </div>
-      {character.classId === "druid" && (
-        <label className="field-label conditional-field">
-          Armor base (confirm with your DM)
-          <input
-            type="number"
-            min="0"
-            max="30"
-            value={character.druidArmor}
-            placeholder="Source AC is unclear"
-            onChange={(e) => onUpdate({ druidArmor: e.target.value })}
-          />
-          <span className="field-help">
-            DEX and a shield are added automatically. The original table’s “2 +
-            DEX” needs clarification.
-          </span>
-        </label>
-      )}
       {character.weapon === "dualblades" && (
         <p className="inline-note">
           <Icon name="info" size={16} />
@@ -590,7 +573,7 @@ function MagicControls({ character, spellItems, onUpdate }) {
                   showSelectedDetails={false}
                   compact
                 />
-                {detail && <span className="sheet-item-detail">{detail}</span>}
+                {/* {detail && <span className="sheet-item-detail">{detail}</span>} */}
               </div>
             );
           })}
@@ -887,7 +870,7 @@ function App() {
               damage: stats.damage,
             },
             rules:
-              "Simplified user-provided table; levels 1–2. Level 2 HP uses average hit-die gain. Druid AC requires a manual base.",
+              "Simplified user-provided table; levels 1–2. Level 2 HP uses average hit-die gain. Druid AC uses 12 + DEX, plus 2 with a shield.",
           },
           null,
           2,
@@ -1114,7 +1097,7 @@ function App() {
                 </button>
               </div> */}
               </Section>
-              
+
               <div
                 className="sheet-stats sheet-stats--no-bottom-border"
                 aria-live="polite"
@@ -1182,6 +1165,40 @@ function App() {
                 Start fresh
               </button>
             </div>
+
+            <div>
+              <div
+                className={`sheet-readiness ${stats.missing.length === 0 ? "ready" : ""}`}
+              >
+                <Icon
+                  name={stats.missing.length ? "info" : "check"}
+                  size={16}
+                />
+                <span>
+                  {stats.missing[0]
+                    ? `${stats.missing[0]}.`
+                    : "Ready for adventure. Your story starts here."}
+                </span>
+              </div>
+              <button className="primary-button" onClick={() => window.print()}>
+                <Icon name="print" size={17} />
+                Print character sheet
+              </button>
+              <button className="export-button" onClick={exportCharacter}>
+                <Icon name="download" size={16} />
+                Export character
+              </button>
+              <p className="sheet-footnote">
+                {character.edition} · Simplified rules from your table
+                {character.level === 2
+                  ? " · Level 2 HP uses average hit-die gain."
+                  : ""}
+              </p>
+            </div>
+
+            <br />
+            <br />
+            <br />
 
             {currentClass.spells && (
               <p className="field-help spell-swap-help">
@@ -1353,23 +1370,6 @@ function App() {
                 <p className="equipment-help">
                   {STYLES.find((s) => s.id === character.style).description}.
                 </p>
-              )}
-              {character.classId === "druid" && (
-                <label className="field-label conditional-field">
-                  Armor base (confirm with your DM)
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={character.druidArmor}
-                    placeholder="Source AC is unclear"
-                    onChange={(e) => update({ druidArmor: e.target.value })}
-                  />
-                  <span className="field-help">
-                    DEX and a shield are added automatically. The original
-                    table’s “2 + DEX” needs clarification.
-                  </span>
-                </label>
               )}
               {character.weapon === "dualblades" && (
                 <p className="inline-note">
