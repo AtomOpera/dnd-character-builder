@@ -2626,6 +2626,10 @@ textarea {
     row-gap: 12px;
   }
 
+  .form-section + .sheet-stats {
+    padding-top: 20px;
+  }
+
   .sheet-stats > div {
     border-right: 0;
   }

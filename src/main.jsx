@@ -334,7 +334,10 @@ function ChoiceSelect({
   );
 
   return (
-    <div className={`choice-select${compact ? " choice-select--compact" : ""}`} ref={rootRef}>
+    <div
+      className={`choice-select${compact ? " choice-select--compact" : ""}`}
+      ref={rootRef}
+    >
       <button
         type="button"
         className="choice-select-trigger"
@@ -371,7 +374,11 @@ function ChoiceSelect({
         >
           {groupBy
             ? optionGroups.map((group, groupIndex) => (
-                <li key={group} role="presentation" className="choice-select-group">
+                <li
+                  key={group}
+                  role="presentation"
+                  className="choice-select-group"
+                >
                   <span
                     id={`${listId}-group-${groupIndex}`}
                     className="choice-select-group-label"
@@ -493,42 +500,36 @@ function EquipmentControls({ character, onUpdate }) {
             onChange={(e) => onUpdate({ druidArmor: e.target.value })}
           />
           <span className="field-help">
-            DEX and a shield are added automatically. The original
-            table’s “2 + DEX” needs clarification.
+            DEX and a shield are added automatically. The original table’s “2 +
+            DEX” needs clarification.
           </span>
         </label>
       )}
       {character.weapon === "dualblades" && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          Both attacks are combined into 2d6 + DEX. This uses your bonus
-          action.
+          Both attacks are combined into 2d6 + DEX. This uses your bonus action.
         </p>
       )}
       {character.weapon === "tollthedead" && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          The table offers 1d8 / 1d12. This summary shows the 1d12
-          option; the target makes a WIS save.
+          The table offers 1d8 / 1d12. This summary shows the 1d12 option; the
+          target makes a WIS save.
         </p>
       )}
       {["firebolt", "eldritchblast"].includes(character.weapon) && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          This is your selected damage option. Add it to your cantrips
-          with your DM; the table doesn’t define a complete cantrip
-          allowance.
+          This is your selected damage option. Add it to your cantrips with your
+          DM; the table doesn’t define a complete cantrip allowance.
         </p>
       )}
     </>
   );
 }
 
-function MagicControls({
-  character,
-  spellItems,
-  onUpdate,
-}) {
+function MagicControls({ character, spellItems, onUpdate }) {
   const checkedSpellCount = character.spellChecks.filter(Boolean).length;
 
   return (
@@ -541,13 +542,17 @@ function MagicControls({
               key={index}
               label={`Cantrip ${index + 1}`}
               value={cantrip}
-              onChange={(nextCantrip) => onUpdate({
-                cantrips: character.cantrips.map((name, slot) =>
-                  slot === index ? nextCantrip : name,
-                ),
-              })}
-              options={cantripChoicesFor(character, index)
-                .map((name) => ({ id: name, name }))}
+              onChange={(nextCantrip) =>
+                onUpdate({
+                  cantrips: character.cantrips.map((name, slot) =>
+                    slot === index ? nextCantrip : name,
+                  ),
+                })
+              }
+              options={cantripChoicesFor(character, index).map((name) => ({
+                id: name,
+                name,
+              }))}
               showSelectedDetails={false}
               compact
             />
@@ -558,22 +563,28 @@ function MagicControls({
         <span className="spell-section-label">Spells</span>
         <div className="spell-grid" role="group" aria-label="Class spells">
           {character.spellSelections.map((spell, index) => {
-            const detail = spellItems.find((item) => item.text === spell)?.detail;
+            const detail = spellItems.find(
+              (item) => item.text === spell,
+            )?.detail;
             return (
               <div className="spell-picker" key={index}>
                 <ChoiceSelect
                   label={`Spell ${index + 1}`}
                   value={spell}
                   placeholder="Choose a spell"
-                  onChange={(nextSpell) => onUpdate({
-                    spellSelections: character.spellSelections.map((name, slot) =>
-                      slot === index ? nextSpell : name,
-                    ),
-                  })}
+                  onChange={(nextSpell) =>
+                    onUpdate({
+                      spellSelections: character.spellSelections.map(
+                        (name, slot) => (slot === index ? nextSpell : name),
+                      ),
+                    })
+                  }
                   options={[
                     { id: "", name: "Choose a spell" },
-                    ...spellChoicesFor(character, index)
-                      .map((name) => ({ id: name, name })),
+                    ...spellChoicesFor(character, index).map((name) => ({
+                      id: name,
+                      name,
+                    })),
                   ]}
                   renderName={(name) => <SpellName name={name} />}
                   showSelectedDetails={false}
@@ -594,14 +605,20 @@ function MagicControls({
             type="checkbox"
             aria-label={`Spell counter box ${index + 1}`}
             checked={checked}
-            onChange={(event) => onUpdate({
-              spellChecks: character.spellChecks.map((value, slot) =>
-                slot === index ? event.target.checked : value,
-              ),
-            })}
+            onChange={(event) =>
+              onUpdate({
+                spellChecks: character.spellChecks.map((value, slot) =>
+                  slot === index ? event.target.checked : value,
+                ),
+              })
+            }
           />
         ))}
-        <span className="spell-counter-total" aria-live="polite" aria-atomic="true">
+        <span
+          className="spell-counter-total"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {checkedSpellCount} / {character.spellChecks.length}
         </span>
       </div>
@@ -622,7 +639,10 @@ function SheetSections({ character, stats, onUpdate }) {
   }
 
   return sections.map((section) => (
-    <div className={`sheet-section sheet-section--${section.id}`} key={section.id}>
+    <div
+      className={`sheet-section sheet-section--${section.id}`}
+      key={section.id}
+    >
       <h3>{section.title}</h3>
       {section.items.length > 0 && (!onUpdate || section.id === "traits") && (
         <ul>
@@ -639,17 +659,19 @@ function SheetSections({ character, stats, onUpdate }) {
       {onUpdate && section.id === "equipment" && (
         <EquipmentControls character={character} onUpdate={onUpdate} />
       )}
-      {onUpdate && character.ancestry === "other" && section.id === "traits" && (
-        <label className="field-label conditional-field">
-          Your ancestry
-          <input
-            value={character.otherAncestry}
-            maxLength={120}
-            placeholder="A name for your roots"
-            onChange={(e) => onUpdate({ otherAncestry: e.target.value })}
-          />
-        </label>
-      )}
+      {onUpdate &&
+        character.ancestry === "other" &&
+        section.id === "traits" && (
+          <label className="field-label conditional-field">
+            Your ancestry
+            <input
+              value={character.otherAncestry}
+              maxLength={120}
+              placeholder="A name for your roots"
+              onChange={(e) => onUpdate({ otherAncestry: e.target.value })}
+            />
+          </label>
+        )}
       {showElfCantrip && section.id === "magic" && (
         <div className="field-label conditional-field compact-field">
           <span>Extra elf cantrip</span>
@@ -658,7 +680,10 @@ function SheetSections({ character, stats, onUpdate }) {
             value={character.elfCantrip}
             placeholder={character.elfCantrip.trim() || "Choose a cantrip"}
             onChange={(elfCantrip) => onUpdate({ elfCantrip })}
-            options={elfCantripsFor(character).map((name) => ({ id: name, name }))}
+            options={elfCantripsFor(character).map((name) => ({
+              id: name,
+              name,
+            }))}
             showSelectedDetails={false}
             compact
           />
@@ -729,8 +754,8 @@ function Summary({ character, stats, onExport }) {
             <strong className="damage-stat">
               {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
               {weapon.save ? "WIS save" : stats.attack}
-              {/* {!weapon.save && <small>+ D20</small>} */}
-              {!weapon.save && "+D20"}
+              {/* {!weapon.save && <small>+ 1d20</small>} */}
+              {!weapon.save && " +1d20"}
             </strong>
           </div>
           <div>
@@ -847,7 +872,6 @@ function App() {
     });
   }
 
-
   function exportCharacter() {
     const file = new Blob(
       [
@@ -941,6 +965,7 @@ function App() {
           <div className="builder-column">
             {/* <Section icon="book" title="The basics" description="Every good story starts with a name."> */}
             {/* <Section icon="book" title="Every good story starts with a name"> */}
+
             <Section>
               <div className="identity-fields">
                 <label className="field-label name-field">
@@ -991,6 +1016,105 @@ function App() {
                   />
                 </div>
               </div>
+              <Section
+                // icon="sparkles"
+                // title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
+                description="Assign ability bonuses and penalties totalling +6. Maximum +3 each."
+                aside={
+                  <span
+                    className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
+                    aria-live="polite"
+                  >
+                    <Icon
+                      name={
+                        stats.total === 6
+                          ? "check"
+                          : stats.total < 6
+                            ? "triangleUp"
+                            : "triangleDown"
+                      }
+                      size={14}
+                    />{" "}
+                    {signed(stats.total)} <span>/ +6</span>
+                  </span>
+                }
+              >
+                <div className="ability-grid">
+                  {ABILITIES.map((ability) => (
+                    <div
+                      className="ability-card"
+                      key={ability.id}
+                      title={`${ability.name}: ${ability.description}`}
+                    >
+                      <button
+                        className="ability-adjust ability-increase"
+                        aria-label={`Increase ${ability.name}`}
+                        disabled={character.abilities[ability.id] >= 3}
+                        onClick={() =>
+                          update({
+                            abilities: {
+                              ...character.abilities,
+                              [ability.id]: character.abilities[ability.id] + 1,
+                            },
+                          })
+                        }
+                      >
+                        <Icon name="triangleUp" size={14} />
+                      </button>
+                      <span className="ability-label">{ability.short}</span>
+                      <div className="ability-value">
+                        {signed(character.abilities[ability.id])}
+                      </div>
+                      {/* <span className="ability-name">{ability.name}</span> */}
+                      <button
+                        className="ability-adjust ability-decrease"
+                        aria-label={`Decrease ${ability.name}`}
+                        disabled={character.abilities[ability.id] <= -9}
+                        onClick={() =>
+                          update({
+                            abilities: {
+                              ...character.abilities,
+                              [ability.id]: character.abilities[ability.id] - 1,
+                            },
+                          })
+                        }
+                      >
+                        <Icon name="triangleDown" size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {/* <div className="ability-footer">
+                <span
+                  className={stats.total !== 6 ? "points-warning" : ""}
+                  aria-live="polite"
+                >
+                  {stats.total === 6
+                    ? "All points assigned. Looking good."
+                    : stats.total < 6
+                      ? `${6 - stats.total} more ${6 - stats.total === 1 ? "point" : "points"} to assign.`
+                      : `Remove ${stats.total - 6} ${stats.total - 6 === 1 ? "point" : "points"} to reach +6.`}
+                </span>
+                <button
+                  className="text-button"
+                  onClick={() =>
+                    update({
+                      abilities: {
+                        str: 3,
+                        dex: 3,
+                        con: 2,
+                        int: -1,
+                        wis: -1,
+                        cha: 0,
+                      },
+                    })
+                  }
+                >
+                  Use the sheet’s example
+                </button>
+              </div> */}
+              </Section>
+              
               <div
                 className="sheet-stats sheet-stats--no-bottom-border"
                 aria-live="polite"
@@ -1025,8 +1149,8 @@ function App() {
                   <strong className="damage-stat">
                     {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
                     {stats.weapon.save ? "WIS save" : stats.attack}
-                    {/* {!weapon.save && <small>+ D20</small>} */}
-                    {!stats.weapon.save && "+D20"}
+                    {/* {!weapon.save && <small>+ 1d20</small>} */}
+                    {!stats.weapon.save && " +1d20"}
                   </strong>
                 </div>
                 <div>
@@ -1045,105 +1169,6 @@ function App() {
             // description="Choose an ancestry and the traits that come with it."
             >
             </Section> */}
-
-            <Section
-              // icon="sparkles"
-              // title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
-              description="Assign ability bonuses and penalties totalling +6. Maximum +3 each."
-              aside={
-                <span
-                  className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
-                  aria-live="polite"
-                >
-                  <Icon
-                    name={
-                      stats.total === 6
-                        ? "check"
-                        : stats.total < 6
-                          ? "triangleUp"
-                          : "triangleDown"
-                    }
-                    size={14}
-                  />{" "}
-                  {signed(stats.total)} <span>/ +6</span>
-                </span>
-              }
-            >
-              <div className="ability-grid">
-                {ABILITIES.map((ability) => (
-                  <div
-                    className="ability-card"
-                    key={ability.id}
-                    title={`${ability.name}: ${ability.description}`}
-                  >
-                    <button
-                      className="ability-adjust ability-increase"
-                      aria-label={`Increase ${ability.name}`}
-                      disabled={character.abilities[ability.id] >= 3}
-                      onClick={() =>
-                        update({
-                          abilities: {
-                            ...character.abilities,
-                            [ability.id]: character.abilities[ability.id] + 1,
-                          },
-                        })
-                      }
-                    >
-                      <Icon name="triangleUp" size={14} />
-                    </button>
-                    <span className="ability-label">{ability.short}</span>
-                    <div className="ability-value">
-                      {signed(character.abilities[ability.id])}
-                    </div>
-                    {/* <span className="ability-name">{ability.name}</span> */}
-                    <button
-                      className="ability-adjust ability-decrease"
-                      aria-label={`Decrease ${ability.name}`}
-                      disabled={character.abilities[ability.id] <= -9}
-                      onClick={() =>
-                        update({
-                          abilities: {
-                            ...character.abilities,
-                            [ability.id]: character.abilities[ability.id] - 1,
-                          },
-                        })
-                      }
-                    >
-                      <Icon name="triangleDown" size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              {/* <div className="ability-footer">
-                <span
-                  className={stats.total !== 6 ? "points-warning" : ""}
-                  aria-live="polite"
-                >
-                  {stats.total === 6
-                    ? "All points assigned. Looking good."
-                    : stats.total < 6
-                      ? `${6 - stats.total} more ${6 - stats.total === 1 ? "point" : "points"} to assign.`
-                      : `Remove ${stats.total - 6} ${stats.total - 6 === 1 ? "point" : "points"} to reach +6.`}
-                </span>
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    update({
-                      abilities: {
-                        str: 3,
-                        dex: 3,
-                        con: 2,
-                        int: -1,
-                        wis: -1,
-                        cha: 0,
-                      },
-                    })
-                  }
-                >
-                  Use the sheet’s example
-                </button>
-              </div> */}
-            </Section>
 
             <SheetSections
               character={character}
@@ -1503,7 +1528,7 @@ function App() {
                 )}
                 <p>
                   <strong>At the table:</strong> check abilities against DC and
-                  attacks against AC. Roll D20 + the relevant ability only when
+                  attacks against AC. Roll 1d20 + the relevant ability only when
                   there is time pressure, a need for specific training, or a
                   real consequence for failure. With enough time and resources,
                   assume success.
