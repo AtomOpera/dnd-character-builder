@@ -1,19 +1,29 @@
-import { ABILITIES, ANCESTRIES, CLASSES, STYLES, WEAPONS, weaponsFor } from './data.js';
-import { cantripsFor, defaultCantripsFor } from './cantrips.js';
+import { ABILITIES, ANCESTRIES, CLASSES, INITIATE_CLASSES, ORIGIN_FEATS, STYLES, WEAPONS, weaponsFor } from './data.js';
+import { cantripsFor, defaultCantripsFor, extraCantripChoicesFor, hasExtraCantripSlot } from './cantrips.js';
 import { normaliseSpellSelections } from './spells.js';
 
 export const STORAGE_KEY = 'character-forge-v1';
 export const DEFAULT_CHARACTER = {
+  originFeat: '',
   name: '', level: 1, edition: '5.5e', ancestry: 'human', otherAncestry: '', elfCantrip: '', classId: 'fighter',
   abilities: { str: 2, dex: 2, con: 1, int: 0, wis: 1, cha: 0 },
   weapon: 'longsword', shield: true, style: 'dueling', mageArmor: false,
-  spells: [], spellChecks: [], cantrip: 'Mage Hand', notes: '',
+  spells: [], spellChecks: [], cantrip: 'Mage Hand', extraCantrip: '', notes: '',
 };
 
 export const signed = value => value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
 export const diceWithBonus = (dice, bonus) => bonus === 0 ? dice : `${dice} ${signed(bonus)}`;
 export const hasStyle = c => c.classId === 'fighter' || (['paladin', 'ranger'].includes(c.classId) && c.level >= 2);
 export const canShield = c => ['barbarian', 'fighter', 'paladin', 'ranger', 'cleric', 'druid'].includes(c.classId) && !WEAPONS[c.weapon].twoHanded;
+
+export function initiateLists(character) {
+  const classId = INITIATE_CLASSES.get(character.originFeat);
+  if (!classId) return null;
+  return {
+    cantrips: cantripsFor({ classId, edition: character.edition }),
+    spells: CLASSES.find(item => item.id === classId).spells,
+  };
+}
 
 export function normaliseCharacter(input = {}) {
   const source = input && typeof input === 'object' ? input : {};
@@ -28,6 +38,7 @@ export function normaliseCharacter(input = {}) {
   if (!CLASSES.some(item => item.id === c.classId)) c.classId = DEFAULT_CHARACTER.classId;
   if (!ANCESTRIES.some(item => item.id === c.ancestry)) c.ancestry = DEFAULT_CHARACTER.ancestry;
   if (!STYLES.some(item => item.id === c.style)) c.style = DEFAULT_CHARACTER.style;
+  if (!ORIGIN_FEATS.includes(c.originFeat)) c.originFeat = '';
   const currentClass = CLASSES.find(item => item.id === c.classId);
   const allowed = weaponsFor(c);
   if (!allowed.includes(c.weapon)) c.weapon = allowed.includes('truestrike') ? 'truestrike' : allowed[0];
@@ -52,8 +63,18 @@ export function normaliseCharacter(input = {}) {
       c.cantrips.push(name);
     }
   }
+  c.extraCantrip = typeof source.extraCantrip === 'string' && extraCantripChoicesFor(c).includes(source.extraCantrip)
+    ? source.extraCantrip
+    : '';
   // Keep the original field for older exports and single-cantrip saved characters.
   c.cantrip = c.cantrips[0] || '';
+  const lists = initiateLists(c);
+  const picks = Array.isArray(source.initiateCantrips) ? source.initiateCantrips : [];
+  c.initiateCantrips = lists ? [0, 1].map(index => {
+    const name = picks[index];
+    return lists.cantrips.includes(name) && picks.indexOf(name) === index ? name : '';
+  }) : [];
+  c.initiateSpell = lists?.spells.includes(source.initiateSpell) ? source.initiateSpell : '';
   return c;
 }
 
@@ -82,6 +103,11 @@ export function calculate(c) {
   if (total !== 6) missing.push(`Assign ability bonuses totalling +6 (currently ${signed(total)})`);
   if (c.ancestry === 'other' && !c.otherAncestry.trim()) missing.push('Name your ancestry');
   if (c.ancestry === 'elf' && !c.elfCantrip.trim()) missing.push('Choose your extra elf cantrip');
+  if (hasExtraCantripSlot(c) && !c.extraCantrip) missing.push('Choose your extra cantrip');
   if (characterClass.spellCount && c.spells.length !== characterClass.spellCount) missing.push(`Choose ${characterClass.spellCount - c.spells.length} more spell${characterClass.spellCount - c.spells.length === 1 ? '' : 's'}`);
-  return { characterClass, ancestry, weapon, total, hp, ac, attack, damage, ability, missing, extraDice: (c.ancestry === 'human' ? 1 : 0) + (c.classId === 'rogue' ? 3 : 0), features: characterClass.features.filter(f => f.level <= c.level), cantrips: c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []) };
+  if (c.initiateCantrips?.includes('')) missing.push('Choose two Magic Initiate cantrips');
+  if (c.initiateCantrips?.length && !c.initiateSpell) missing.push('Choose a Magic Initiate spell');
+  const cantrips = [...(c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []))];
+  if (hasExtraCantripSlot(c) && c.extraCantrip) cantrips.push(c.extraCantrip);
+  return { characterClass, ancestry, weapon, total, hp, ac, attack, damage, ability, missing, extraDice: (c.ancestry === 'human' ? 1 : 0) + (c.classId === 'rogue' ? 3 : 0), features: characterClass.features.filter(f => f.level <= c.level), cantrips };
 }

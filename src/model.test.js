@@ -61,7 +61,7 @@ test('druids share bard and warlock light armor and can add a shield', () => {
 
 test('saved druid armor bases do not affect AC or character readiness', () => {
   for (const druidArmor of ['', 12, 30]) {
-    const druid = build({ classId: 'druid', name: 'Willow', druidArmor, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'] });
+    const druid = build({ classId: 'druid', weapon: 'shillelagh', name: 'Willow', druidArmor, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'] });
     const stats = calculate(druid);
     assert.equal(stats.ac, 16);
     assert.deepEqual(stats.missing, []);

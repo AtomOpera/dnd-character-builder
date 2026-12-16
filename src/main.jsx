@@ -4,12 +4,14 @@ import {
   ABILITIES,
   ANCESTRIES,
   CLASSES,
+  ORIGIN_FEATS,
   RITUAL_SPELLS,
   STYLES,
   WEAPONS,
   weaponsFor,
 } from "./data.js";
 import {
+  initiateLists,
   STORAGE_KEY,
   DEFAULT_CHARACTER,
   signed,
@@ -24,6 +26,8 @@ import {
   cantripChoicesFor,
   defaultCantripsFor,
   elfCantripsFor,
+  extraCantripChoicesFor,
+  hasExtraCantripSlot,
 } from "./cantrips.js";
 import "./styles.css";
 
@@ -226,6 +230,7 @@ function ChoiceSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [navigationMode, setNavigationMode] = useState("keyboard");
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const listId = useId();
@@ -244,20 +249,22 @@ function ChoiceSelect({
   }, [open]);
 
   useEffect(() => {
-    if (open) {
+    // Hovering a clipped option must not scroll the list under the pointer.
+    if (open && navigationMode === "keyboard") {
       const activeOption =
         listRef.current?.querySelectorAll('[role="option"]')[activeIndex];
       activeOption?.scrollIntoView({
         block: "nearest",
       });
     }
-  }, [open, activeIndex]);
+  }, [open, activeIndex, navigationMode]);
 
   // Category changes close the list before its options change.
   const optionKey = options.map((option) => option.id).join(",");
   useEffect(() => setOpen(false), [optionKey]);
 
   const showOptions = () => {
+    setNavigationMode("keyboard");
     setActiveIndex(
       Math.max(
         0,
@@ -274,6 +281,7 @@ function ChoiceSelect({
   function handleKeyDown(event) {
     if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
       event.preventDefault();
+      setNavigationMode("keyboard");
       if (!open) {
         showOptions();
       } else {
@@ -301,6 +309,7 @@ function ChoiceSelect({
       );
       if (index >= 0) {
         event.preventDefault();
+        setNavigationMode("keyboard");
         setActiveIndex(index);
         setOpen(true);
       }
@@ -314,7 +323,10 @@ function ChoiceSelect({
       role="option"
       aria-selected={option.id === value}
       className={`choice-select-option ${activeIndex === index ? "active" : ""}`}
-      onMouseEnter={() => setActiveIndex(index)}
+      onMouseEnter={() => {
+        setNavigationMode("pointer");
+        setActiveIndex(index);
+      }}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(option)}
     >
@@ -504,8 +516,7 @@ function EquipmentControls({ character, onUpdate }) {
       {["firebolt", "eldritchblast"].includes(character.weapon) && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          This is your selected damage option. Add it to your cantrips with your
-          DM; the table doesn’t define a complete cantrip allowance.
+          This attack counts as one of your cantrips.
         </p>
       )}
     </>
@@ -513,6 +524,7 @@ function EquipmentControls({ character, onUpdate }) {
 }
 
 function MagicControls({ character, spellItems, onUpdate }) {
+  const lists = initiateLists(character);
   const checkedSpellCount = character.spellChecks.filter(Boolean).length;
 
   return (
@@ -537,6 +549,46 @@ function MagicControls({ character, spellItems, onUpdate }) {
                 name,
               }))}
               showSelectedDetails={false}
+              compact
+            />
+          ))}
+          {hasExtraCantripSlot(character) && (
+            <ChoiceSelect
+              label="Extra cantrip"
+              value={character.extraCantrip}
+              placeholder="Choose a cantrip"
+              onChange={(extraCantrip) => onUpdate({ extraCantrip })}
+              options={[
+                { id: "", name: "Choose a cantrip" },
+                ...extraCantripChoicesFor(character).map((name) => ({
+                  id: name,
+                  name,
+                })),
+              ]}
+              showSelectedDetails={false}
+              compact
+            />
+          )}
+          {character.initiateCantrips.map((value, index) => (
+            <ChoiceSelect
+              key={`initiate-${index}`}
+              label={`Magic Initiate cantrip ${index + 1}`}
+              value={value}
+              onChange={(name) =>
+                onUpdate({
+                  initiateCantrips: character.initiateCantrips.map((pick, i) =>
+                    i === index ? name : pick,
+                  ),
+                })
+              }
+              options={[
+                { id: "", name: `Initiate cantrip ${index + 1}` },
+                ...lists.cantrips
+                  .filter(
+                    (name) => name !== character.initiateCantrips[1 - index],
+                  )
+                  .map((name) => ({ id: name, name })),
+              ]}
               compact
             />
           ))}
@@ -577,34 +629,51 @@ function MagicControls({ character, spellItems, onUpdate }) {
               </div>
             );
           })}
+          {lists && (
+            <div className="spell-picker">
+              <ChoiceSelect
+                label="Magic Initiate spell"
+                value={character.initiateSpell}
+                onChange={(initiateSpell) => onUpdate({ initiateSpell })}
+                options={[
+                  { id: "", name: "Initiate spell" },
+                  ...lists.spells.map((name) => ({ id: name, name })),
+                ]}
+                renderName={(name) => <SpellName name={name} />}
+                compact
+              />
+            </div>
+          )}
         </div>
       </div>
-      <div className="spell-count-row" role="group" aria-label="Spells used">
-        <span className="spell-section-label">Spells used</span>
-        {character.spellChecks.map((checked, index) => (
-          <input
-            key={index}
-            className="spell-counter-checkbox"
-            type="checkbox"
-            aria-label={`Spell counter box ${index + 1}`}
-            checked={checked}
-            onChange={(event) =>
-              onUpdate({
-                spellChecks: character.spellChecks.map((value, slot) =>
-                  slot === index ? event.target.checked : value,
-                ),
-              })
-            }
-          />
-        ))}
-        <span
-          className="spell-counter-total"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {checkedSpellCount} / {character.spellChecks.length}
-        </span>
-      </div>
+      {character.spellChecks.length > 0 && (
+        <div className="spell-count-row" role="group" aria-label="Spells used">
+          <span className="spell-section-label">Spells used</span>
+          {character.spellChecks.map((checked, index) => (
+            <input
+              key={index}
+              className="spell-counter-checkbox"
+              type="checkbox"
+              aria-label={`Spell counter box ${index + 1}`}
+              checked={checked}
+              onChange={(event) =>
+                onUpdate({
+                  spellChecks: character.spellChecks.map((value, slot) =>
+                    slot === index ? event.target.checked : value,
+                  ),
+                })
+              }
+            />
+          ))}
+          <span
+            className="spell-counter-total"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {checkedSpellCount} / {character.spellChecks.length}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -612,7 +681,10 @@ function MagicControls({ character, spellItems, onUpdate }) {
 function SheetSections({ character, stats, onUpdate }) {
   const sections = summariseSheet(character, stats);
   const showElfCantrip = Boolean(onUpdate && character.ancestry === "elf");
-  const showMagicControls = Boolean(onUpdate && stats.characterClass.spells);
+  const showMagicControls = Boolean(
+    onUpdate &&
+    (stats.characterClass.spells || character.initiateCantrips.length),
+  );
 
   if (
     (showElfCantrip || showMagicControls) &&
@@ -639,6 +711,25 @@ function SheetSections({ character, stats, onUpdate }) {
           ))}
         </ul>
       )}
+      {section.id === "traits" &&
+        (onUpdate ? (
+          <div className="field-label compact-field">
+            <span>Origin feat</span>
+            <ChoiceSelect
+              label="Origin feat"
+              value={character.originFeat}
+              onChange={(originFeat) => onUpdate({ originFeat })}
+              options={[
+                { id: "", name: "5e no origin feat" },
+                ...ORIGIN_FEATS.map((name) => ({ id: name, name })),
+              ]}
+              showSelectedDetails={false}
+              compact
+            />
+          </div>
+        ) : (
+          character.originFeat && <p>Origin feat · {character.originFeat}</p>
+        ))}
       {onUpdate && section.id === "equipment" && (
         <EquipmentControls character={character} onUpdate={onUpdate} />
       )}
@@ -764,16 +855,6 @@ function Summary({ character, stats, onExport }) {
             <p>{c.notes}</p>
           </div>
         )}
-        <div
-          className={`sheet-readiness ${stats.missing.length === 0 ? "ready" : ""}`}
-        >
-          <Icon name={stats.missing.length ? "info" : "check"} size={16} />
-          <span>
-            {stats.missing[0]
-              ? `${stats.missing[0]}.`
-              : "Ready for adventure. Your story starts here."}
-          </span>
-        </div>
         <button className="primary-button" onClick={() => window.print()}>
           <Icon name="print" size={17} />
           Print character sheet
@@ -852,6 +933,7 @@ function App() {
       shield: false,
       cantrips: defaultCantripsFor(nextClass),
       cantrip: nextClass.cantrips?.[0] || "",
+      extraCantrip: "",
     });
   }
 
@@ -1153,11 +1235,13 @@ function App() {
             >
             </Section> */}
 
-            <SheetSections
-              character={character}
-              stats={stats}
-              onUpdate={update}
-            />
+            <div className="builder-sheet-sections">
+              <SheetSections
+                character={character}
+                stats={stats}
+                onUpdate={update}
+              />
+            </div>
             <div className="builder-bottom">
               <span>Built for the story you want to tell.</span>
               <button className="reset-button" onClick={resetCharacter}>
@@ -1167,19 +1251,6 @@ function App() {
             </div>
 
             <div>
-              <div
-                className={`sheet-readiness ${stats.missing.length === 0 ? "ready" : ""}`}
-              >
-                <Icon
-                  name={stats.missing.length ? "info" : "check"}
-                  size={16}
-                />
-                <span>
-                  {stats.missing[0]
-                    ? `${stats.missing[0]}.`
-                    : "Ready for adventure. Your story starts here."}
-                </span>
-              </div>
               <button className="primary-button" onClick={() => window.print()}>
                 <Icon name="print" size={17} />
                 Print character sheet
@@ -1195,10 +1266,95 @@ function App() {
                   : ""}
               </p>
             </div>
+            <details className="rules-details">
+              <summary>
+                <span>
+                  <Icon name="info" size={18} />A note on these rules
+                </span>
+                <Icon name="chevron" size={16} />
+              </summary>
+              <div>
+                <p>
+                  This builder follows your simplified table, including its
+                  selected weapons and fixed +2 attack proficiency. It covers
+                  levels 1 and 2.
+                </p>
+                <p>
+                  Ability values are bonuses, not raw scores. They must total
+                  +6, with a maximum of +3 each. The lowest mathematically
+                  possible value in a valid spread is −9. Hit points have a
+                  minimum of one per level.
+                </p>
+                <p>
+                  <strong>Level 2 HP:</strong> the table mostly gives starting
+                  HP. This builder adds the average hit-die gain (half the
+                  class’s starting die + 1) and CON at level 2, plus the dwarf
+                  bonus. Confirm this assumption with your DM.
+                </p>
+                <p>
+                  <strong>Equipment:</strong> two-handed weapons disable
+                  shields. Medium armor uses 13 + DEX (maximum +2). Fighter
+                  fighting-style bonuses apply to matching attacks.
+                </p>
+                <p>
+                  <strong>Spell choices:</strong> the table’s warlock list says
+                  “2 of 2” but names four spells; choose two of the four here.
+                  Paladin and ranger spell names are not supplied. An elf’s
+                  extra cantrip uses the small wizard list.
+                </p>
+                {currentClass.legacy && (
+                  <p>
+                    <strong>{currentClass.name} source notes:</strong>{" "}
+                    {currentClass.legacy}
+                  </p>
+                )}
+                <p>
+                  <strong>At the table:</strong> check abilities against DC and
+                  attacks against AC. Roll 1d20 + the relevant ability only when
+                  there is time pressure, a need for specific training, or a
+                  real consequence for failure. With enough time and resources,
+                  assume success.
+                </p>
+              </div>
+            </details>
+
+            <div className="table-tip">
+              <Icon name="dice" size={25} />
+              <div>
+                <h3>A roll should mean something.</h3>
+                <p>
+                  Roll when there’s pressure, training is needed, or failure has
+                  a real consequence.
+                </p>
+              </div>
+            </div>
 
             <br />
             <br />
             <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+
+            {/* ------------------------------------- */}
 
             {currentClass.spells && (
               <p className="field-help spell-swap-help">
@@ -1483,58 +1639,6 @@ function App() {
                 onChange={(e) => update({ notes: e.target.value })}
               />
             </Section> */}
-
-            <details className="rules-details">
-              <summary>
-                <span>
-                  <Icon name="info" size={18} />A note on these rules
-                </span>
-                <Icon name="chevron" size={16} />
-              </summary>
-              <div>
-                <p>
-                  This builder follows your simplified table, including its
-                  selected weapons and fixed +2 attack proficiency. It covers
-                  levels 1 and 2.
-                </p>
-                <p>
-                  Ability values are bonuses, not raw scores. They must total
-                  +6, with a maximum of +3 each. The lowest mathematically
-                  possible value in a valid spread is −9. Hit points have a
-                  minimum of one per level.
-                </p>
-                <p>
-                  <strong>Level 2 HP:</strong> the table mostly gives starting
-                  HP. This builder adds the average hit-die gain (half the
-                  class’s starting die + 1) and CON at level 2, plus the dwarf
-                  bonus. Confirm this assumption with your DM.
-                </p>
-                <p>
-                  <strong>Equipment:</strong> two-handed weapons disable
-                  shields. Medium armor uses 13 + DEX (maximum +2). Fighter
-                  fighting-style bonuses apply to matching attacks.
-                </p>
-                <p>
-                  <strong>Spell choices:</strong> the table’s warlock list says
-                  “2 of 2” but names four spells; choose two of the four here.
-                  Paladin and ranger spell names are not supplied. An elf’s
-                  extra cantrip uses the small wizard list.
-                </p>
-                {currentClass.legacy && (
-                  <p>
-                    <strong>{currentClass.name} source notes:</strong>{" "}
-                    {currentClass.legacy}
-                  </p>
-                )}
-                <p>
-                  <strong>At the table:</strong> check abilities against DC and
-                  attacks against AC. Roll 1d20 + the relevant ability only when
-                  there is time pressure, a need for specific training, or a
-                  real consequence for failure. With enough time and resources,
-                  assume success.
-                </p>
-              </div>
-            </details>
           </div>
           <Summary
             character={character}

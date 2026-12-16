@@ -58,6 +58,8 @@ export function summariseSheet(character, stats = calculate(character)) {
   stats.cantrips.forEach(name => addMagic(name, 'cantrip'));
   if (c.ancestry === 'elf') addMagic(c.elfCantrip, 'elf');
   c.spells.forEach(name => addMagic(name, 'spell'));
+  c.initiateCantrips?.forEach(name => addMagic(name, 'initiate cantrip'));
+  if (c.initiateSpell) addMagic(c.initiateSpell, 'initiate spell');
   if (c.mageArmor) addMagic('Mage Armor', 'active');
 
   // A damage cantrip already has a named attack entry and calculated stats.
@@ -72,6 +74,8 @@ export function summariseSheet(character, stats = calculate(character)) {
     const details = [];
     if (kinds.has('elf')) details.push('Elf cantrip');
     else if (kinds.has('cantrip')) details.push('Cantrip');
+    if (kinds.has('initiate cantrip')) details.push('Magic Initiate cantrip');
+    if (kinds.has('initiate spell')) details.push('Magic Initiate spell');
     const feature = stats.features.find(item => item.spell && magicKey(item.spell) === magicKey(text));
     if (feature) {
       const effect = typeof feature.spellEffect === 'string'

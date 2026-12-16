@@ -167,3 +167,26 @@ test('all supported sheet choices retain each ability once across ancestry, clas
   assert.equal(coverage.size, ANCESTRIES.length * CLASSES.length * 2 * 2);
   t.diagnostic(`Checked ${checked.toLocaleString('en-GB')} sheet combinations across ${coverage.size} ancestry/class/edition/level combinations.`);
 });
+
+test('Magic Initiate adds two distinct cantrips and one spell independently of class choices', () => {
+  for (const [list, first, second, spell] of [
+    ['Cleric', 'Guidance', 'Thaumaturgy', 'Bless'],
+    ['Druid', 'Guidance', 'Shape Water', 'Entangle'],
+    ['Wizard', 'Mage Hand', 'Minor Illusion', 'Shield'],
+  ]) for (const classId of ['fighter', 'bard']) {
+    const base = build({ classId, spells: ['Silent Image'] });
+    const selected = build({ ...base, originFeat: `Magic Initiate (${list})`,
+      initiateCantrips: [first, second], initiateSpell: spell });
+    const saved = normaliseCharacter(JSON.parse(JSON.stringify(selected)));
+    assert.deepEqual(saved.initiateCantrips, [first, second]);
+    assert.equal(saved.initiateSpell, spell);
+    const magic = itemsFor(summariseSheet(saved), 'magic');
+    for (const name of [first, second, spell]) {
+      assert.equal(magic.filter(item => item.text === name && item.detail?.includes('Magic Initiate')).length, 1);
+    }
+    assert.deepEqual(build({ ...saved, initiateCantrips: [first, first] }).initiateCantrips, [first, '']);
+    const removed = build({ ...saved, originFeat: 'Alert' });
+    assert.deepEqual(summariseSheet(removed), summariseSheet(base));
+    assert.deepEqual(removed.spellChecks, base.spellChecks);
+  }
+});

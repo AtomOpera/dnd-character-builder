@@ -1,3 +1,10 @@
+export const INITIATE_CLASSES = new Map([
+  ["Magic Initiate (Cleric)", "cleric"],
+  ["Magic Initiate (Druid)", "druid"],
+  ["Magic Initiate (Wizard)", "wizard"],
+]);
+export const ORIGIN_FEATS = ["Alert", ...INITIATE_CLASSES.keys(), "Savage Attacker", "Skilled"];
+
 export const ABILITIES = [
   { id: "str", name: "Strength", short: "STR", description: "Physical power" },
   {
