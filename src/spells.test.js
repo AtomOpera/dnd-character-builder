@@ -88,3 +88,18 @@ test('spell counter saves reject invalid checks and trim excess boxes', () => {
   assert.deepEqual(build({ classId: 'cleric', spellChecks: [false, true, true] }).spellChecks, [false, true]);
   assert.deepEqual(build({ classId: 'fighter', spellChecks: [true, true] }).spellChecks, []);
 });
+
+test('saved Magic Initiate spells remain selected without adding class spell slots', () => {
+  for (const [classId, expectedChecks] of [['cleric', [true, false]], ['fighter', []]]) {
+    const saved = build({
+      classId, edition: '5.5e', spellChecks: [true, false],
+      originFeat: 'Magic Initiate (Druid)', initiateSpell: 'Entangle',
+      humanOriginFeat: 'Magic Initiate (Wizard)', humanInitiateSpell: 'Shield',
+      initiateSpellChecks: { originFeat: true, humanOriginFeat: true },
+    });
+    assert.deepEqual(saved.spellChecks, expectedChecks);
+    assert.equal(saved.initiateSpell, 'Entangle');
+    assert.equal(saved.humanInitiateSpell, 'Shield');
+    assert.equal(Object.hasOwn(saved, 'initiateSpellChecks'), false);
+  }
+});

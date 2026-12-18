@@ -1,9 +1,32 @@
+export const RULES_MODES = {
+  simplified: { name: "Simplified", referenceEdition: "5.5e", usesOriginFeats: false },
+  "5.5e": { name: "5.5e", referenceEdition: "5.5e", usesOriginFeats: true },
+  "5e": { name: "5e", referenceEdition: "5e", usesOriginFeats: true },
+};
+
 export const INITIATE_CLASSES = new Map([
   ["Magic Initiate (Cleric)", "cleric"],
   ["Magic Initiate (Druid)", "druid"],
   ["Magic Initiate (Wizard)", "wizard"],
 ]);
 export const ORIGIN_FEATS = ["Alert", ...INITIATE_CLASSES.keys(), "Savage Attacker", "Skilled"];
+export const ORIGIN_FEAT_SLOTS = [
+  {
+    feat: "originFeat",
+    label: "Origin feat",
+    cantrips: "initiateCantrips",
+    spell: "initiateSpell",
+    initiateLabel: "Magic Initiate",
+  },
+  {
+    ancestry: "human",
+    feat: "humanOriginFeat",
+    label: "Human origin feat",
+    cantrips: "humanInitiateCantrips",
+    spell: "humanInitiateSpell",
+    initiateLabel: "Human Magic Initiate",
+  },
+];
 
 export const ABILITIES = [
   { id: "str", name: "Strength", short: "STR", description: "Physical power" },
@@ -57,7 +80,8 @@ export const ANCESTRIES = [
     id: "human",
     name: "Human",
     icon: "sun",
-    benefit: "+1 proficiency die at level 1",
+    benefit: "Extra origin feat",
+    proficiencyDice: 1,
   },
   {
     id: "other",
@@ -68,6 +92,14 @@ export const ANCESTRIES = [
 ];
 
 export const RITUAL_SPELLS = ["Detect Magic", "Find Familiar"];
+
+export const ARMOR = {
+  barbarian: { name: "No armor", baseAc: 10, usesCon: true, detail: "Unarmored Defense" },
+  medium: { name: "Medium armor", baseAc: 13, dexCap: 2, detail: "e.g. chain shirt" },
+  light: { name: "Light armor", baseAc: 12, detail: "e.g. studded leather" },
+  wizard: { name: "No armor", baseAc: 10 },
+  mageArmor: { name: "No armor", baseAc: 13, detail: "Mage Armor active" },
+};
 
 export const CLASSES = [
   {
@@ -145,6 +177,7 @@ export const CLASSES = [
     hp: 8,
     armor: "light",
     focus: "DEX",
+    proficiencyDice: 3,
     description: "Quick hands. Perfect timing.",
     features: [
       {
@@ -152,11 +185,7 @@ export const CLASSES = [
         text: "+1d6 damage when attacking.",
         sheetText: "Backstabbing (+1d6 damage).",
       },
-      {
-        level: 1,
-        text: "Thieving and +3 proficiency dice.",
-        sheetText: "Thieving.",
-      },
+      { level: 1, text: "Thieving." },
       { level: 2, text: "Cunning Action." },
     ],
   },
@@ -424,7 +453,7 @@ export function weaponsFor(character) {
     return ["longsword", "rapier", "trident", "longbow", "greatsword"];
   const options = ["dagger", "crossbow"];
   if (
-    character.edition === "5.5e" &&
+    RULES_MODES[character.edition]?.referenceEdition === "5.5e" &&
     ["bard", "warlock", "wizard"].includes(character.classId)
   )
     options.push("truestrike");

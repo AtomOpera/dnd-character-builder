@@ -25,13 +25,13 @@ The workflow in `.github/workflows/pages.yml` installs dependencies, runs the ca
 
 ## Included
 
-- Name, level 1–2, and a 5.5e / 5e source-notes selector.
+- Name, level 1–2, and a rules selector with Simplified, 5.5e, and 5e. New characters start in Simplified. Saved characters keep their selected mode.
 - Six ability modifiers with a +6 total check and maximum +3 each.
 - All five ancestry options and all ten classes in the source.
 - Weapon choices, shields, fighting styles, and wizard Mage Armor.
 - Class spell selection, cantrip choices, and level-specific features.
 - A live character sheet, automatic browser saving, JSON export, and a printable sheet (use the print dialog to save a PDF).
-- A compact sheet with combined traits and features, one proficiency-dice total with its sources, and spell effects beside the selected spell. Shared elf cantrips appear once; a cantrip used as the selected attack stays with that attack.
+- A compact sheet with combined traits and features and spell effects beside the selected spell. Shared elf cantrips appear once; a cantrip used as the selected attack stays with that attack.
 - Responsive layouts and keyboard-accessible controls.
 
 ## How source ambiguities are handled
@@ -42,9 +42,10 @@ The original pasted table is preserved in `SOURCE.txt`. The builder implements t
 - Level 1 HP uses the class's listed starting die + CON. Level 2 adds an average hit-die gain (half the die + 1) + CON. Dwarves add 1 HP per level. Total HP is at least the character's level. This average-gain assumption is disclosed in the interface.
 - Druids use the same light armor as bards and warlocks: 12 + DEX. They can also equip a shield for +2 AC when using a one-handed weapon or spell attack.
 - Spell dropdown counts follow the requested simplified builder: six for wizard, two for warlock, and four for bard, cleric and druid. Each uses the existing small class list and excludes spells selected in another dropdown. Existing saved selections are retained; empty selectors can be cleared with “Choose a spell”.
-- The spell counter has independent, saved checkboxes: three for wizard and two for every other caster at level 1. Its numerator is the number of checked boxes.
+- The spell counter has independent, saved checkboxes: three for wizard and two for every other caster at level 1. Magic Initiate spell choices appear under “Spells from the origin feat”.
+- Simplified uses the builder’s 5.5e options with the table’s extra proficiency dice (Human +1, Rogue +3). The 5e and 5.5e modes offer origin feats and a second choice for Humans. Feat choices are saved when switching to Simplified and restored when switching back.
 - Paladin and ranger spell names are not supplied, so their magic appears as a feature rather than an invented spell list.
-- Proficiency dice show only the extra dice specifically listed (human and rogue). Attack proficiency is the table's fixed +2.
+- Attack proficiency is the table's fixed +2.
 - Class cantrip slots start with the table's choices and can be changed independently using compact selectors. Base slot counts follow the simplified table. Options stay intentionally small: original choices plus Light for bard and cleric, Prestidigitation for warlock, Light and Prestidigitation for wizard, and Message for druids using 5.5e. The four wizard choices leave room for three class cantrips with a physical weapon plus a distinct elf cantrip. Elf extra cantrips use the same compact selector and small wizard list, excluding selected class cantrips. Existing saved single-cantrip choices migrate automatically.
 - Spellcasting classes get one extra cantrip selector when their selected weapon or attack is not a cantrip and an unused class cantrip remains. It uses the same class list as the other cantrip selectors, excluding choices already selected. This choice is saved and restored when switching between a physical weapon and a cantrip attack; it appears on the sheet only while the extra slot is available.
 - Rogue dual-wielding is combined into one attack and marked as using the bonus action. The source's +1d6 rogue damage is included in the summary.
