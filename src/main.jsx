@@ -234,7 +234,7 @@ function DropdownInfoLink({ name }) {
   const query = new URLSearchParams({ q: `dnd ${searchEdition} ${name.toLowerCase()}` });
   return (
     <a
-      className="dropdown-info"
+      className="info-control"
       href={`https://www.google.com/search?${query}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -243,6 +243,46 @@ function DropdownInfoLink({ name }) {
     >
       <Icon name="info" size={18} />
     </a>
+  );
+}
+
+function AbilityInfo({ ability }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+
+  return (
+    <>
+      <button
+        type="button"
+        className="info-control"
+        aria-label={`View ${ability.name} skills`}
+        aria-haspopup="dialog"
+        onClick={() => dialog.current.showModal()}
+      >
+        <Icon name="info" size={18} />
+      </button>
+      <dialog ref={dialog} className="ability-info-dialog" aria-labelledby={titleId}>
+        <div className="ability-info-heading">
+          <h2 id={titleId}>{ability.name}</h2>
+          <form method="dialog">
+            <button type="submit">Close</button>
+          </form>
+        </div>
+        <p className="ability-info-uses">{ability.uses}</p>
+        {ability.skills ? (
+          <dl className="ability-skills">
+            {ability.skills.map(([name, description]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p><em>None</em> ({ability.skillNote}).</p>
+        )}
+      </dialog>
+    </>
   );
 }
 
@@ -1197,11 +1237,15 @@ function App() {
                       >
                         <Icon name="triangleUp" size={14} />
                       </button>
-                      <span className="ability-label">{ability.short}</span>
-                      <div className="ability-value">
-                        {signed(character.abilities[ability.id])}
+                      <div className="ability-readout">
+                        <div className="ability-label">
+                          <AbilityInfo ability={ability} />
+                          <span>{ability.short}</span>
+                        </div>
+                        <div className="ability-value">
+                          {signed(character.abilities[ability.id])}
+                        </div>
                       </div>
-                      {/* <span className="ability-name">{ability.name}</span> */}
                       <button
                         className="ability-adjust ability-decrease"
                         aria-label={`Decrease ${ability.name}`}

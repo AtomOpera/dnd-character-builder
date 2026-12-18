@@ -29,36 +29,76 @@ export const ORIGIN_FEAT_SLOTS = [
 ];
 
 export const ABILITIES = [
-  { id: "str", name: "Strength", short: "STR", description: "Physical power" },
+  {
+    id: "str",
+    name: "Strength",
+    short: "STR",
+    description: "Physical power",
+    uses: "Powers most melee weapon attacks and helps with lifting, pushing, or moving heavy objects.",
+    skills: [
+      ["Athletics", "Climbing, jumping, swimming, grappling, shoving, and heavy physical feats."],
+    ],
+  },
   {
     id: "dex",
     name: "Dexterity",
     short: "DEX",
     description: "Agility & reflexes",
+    uses: "Powers most ranged weapon attacks and can power finesse melee attacks. It also affects initiative and contributes to Armor Class when the armor allows it.",
+    skills: [
+      ["Acrobatics", "Balance, tumbling, flips, and staying upright on tricky footing."],
+      ["Sleight of Hand", "Pickpocketing, concealing objects, card tricks, and manual larceny."],
+      ["Stealth", "Hiding, moving silently, and slipping past enemies."],
+    ],
   },
   {
     id: "con",
     name: "Constitution",
     short: "CON",
     description: "Stamina & resilience",
+    uses: "Measures physical toughness and helps determine your maximum hit points as you level up.",
+    skillNote: "used for raw endurance checks, hit points, and concentration/fortitude saves rather than named skills",
   },
   {
     id: "int",
     name: "Intelligence",
     short: "INT",
     description: "Logical ability",
+    uses: "Used for reasoning, recalling information, and casting wizard spells.",
+    skills: [
+      ["Arcana", "Spells, magic items, planes of existence, and magical lore."],
+      ["History", "Past events, kingdoms, wars, and civilizations."],
+      ["Investigation", "Searching for clues, deduction, and figuring out how mechanisms work."],
+      ["Nature", "Terrain, plants, weather, and wild creatures."],
+      ["Religion", "Deities, rites, holy symbols, and cults."],
+    ],
   },
   {
     id: "wis",
     name: "Wisdom",
     short: "WIS",
     description: "Instinct & willpower",
+    uses: "Used to notice your surroundings and read people or animals. It also powers cleric, druid, and ranger spellcasting.",
+    skills: [
+      ["Animal Handling", "Calming, controlling, riding, or reading animals."],
+      ["Insight", "Reading body language, motives, and detecting lies."],
+      ["Medicine", "Stabilizing dying creatures, diagnosing illness, and treating wounds."],
+      ["Perception", "Spotting details, hearing noises, and general sensory awareness."],
+      ["Survival", "Tracking, foraging, navigating wilderness, and avoiding hazards."],
+    ],
   },
   {
     id: "cha",
     name: "Charisma",
     short: "CHA",
     description: "Appeal & presence",
+    uses: "Used to influence people and make an impression. It also powers bard, paladin, sorcerer, and warlock spellcasting.",
+    skills: [
+      ["Deception", "Lying, bluffing, and disguising the truth."],
+      ["Intimidation", "Coercing or influencing others through threats and presence."],
+      ["Performance", "Music, dance, acting, and entertaining a crowd."],
+      ["Persuasion", "Diplomacy, charm, negotiation, and honest appeal."],
+    ],
   },
 ];
 
