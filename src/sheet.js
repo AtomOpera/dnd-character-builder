@@ -24,13 +24,10 @@ export function summariseSheet(character, stats = calculate(character)) {
   }
 
   if (stats.proficiencyDice) {
-    const sources = [stats.ancestry, stats.characterClass]
-      .filter(item => item.proficiencyDice)
-      .map(item => `${item.name} +${item.proficiencyDice}`);
     traits.push({
       id: 'proficiency-dice',
       text: proficiencyDiceText(stats.proficiencyDice),
-      detail: sources.join(' · '),
+      detail: `${stats.ancestry.name} +${stats.proficiencyDice}`,
     });
   }
 
@@ -38,7 +35,11 @@ export function summariseSheet(character, stats = calculate(character)) {
     // The chosen style and selected spell carry the more useful version of
     // these rules elsewhere on the sheet.
     if (feature.sheetText === false || feature.spell) return;
-    traits.push({ id: `class-${index}`, text: feature.sheetText ?? feature.text });
+    traits.push({
+      id: `class-${index}`,
+      text: feature.sheetText ?? feature.text,
+      ...(feature.info && { info: feature.info }),
+    });
   });
 
   if (hasStyle(c)) {

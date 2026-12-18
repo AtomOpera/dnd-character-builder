@@ -29,12 +29,12 @@ test('elf cantrips appear once with their source, including class and attack ove
   assert.ok(calculate(unfinished).missing.includes('Choose your extra elf cantrip'));
 });
 
-test('Simplified shows proficiency dice alongside thieving and inspiration', () => {
+test('Simplified grants the Human proficiency die independently of class features', () => {
   const character = build({ classId: 'rogue', ancestry: 'human', level: 2 });
   const sections = summariseSheet(character);
   const dice = itemsFor(sections, 'traits').filter(item => item.id === 'proficiency-dice');
-  assert.deepEqual(dice, [{ id: 'proficiency-dice', text: '+4 extra proficiency dice', detail: 'Human +1 · Rogue +3' }]);
-  assert.match(textFor(sections), /Thieving/);
+  assert.deepEqual(dice, [{ id: 'proficiency-dice', text: '+1 extra proficiency die', detail: 'Human +1' }]);
+  assert.match(textFor(sections), /Thievery \/ stealth/);
   assert.match(textFor(sections), /Cunning Action/);
   const backstabbing = itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text));
   assert.deepEqual(backstabbing.map(item => item.text), ['Backstabbing (+1d6 damage).']);
@@ -44,7 +44,20 @@ test('Simplified shows proficiency dice alongside thieving and inspiration', () 
   assert.match(bard, /3 inspiration dice/);
   assert.match(bard, /\+1 extra proficiency die Human \+1/);
   const dwarfRogue = summariseSheet(build({ ancestry: 'dwarf', classId: 'rogue' }));
-  assert.match(textFor(dwarfRogue), /\+3 extra proficiency dice Rogue \+3/);
+  assert.doesNotMatch(textFor(dwarfRogue), /proficiency (?:die|dice)/i);
+});
+
+test('class check bonuses appear in the matching class’s traits in every rules mode', () => {
+  const bonuses = {
+    rogue: ['Thievery / stealth', '+3 to stealth, sleight of hand, and lockpicking checks.'],
+    bard: ['Charisma / social interaction', '+2 to persuasion, deception, and performance checks.'],
+    ranger: ['Wilderness / tracking', '+2 to survival, tracking, and navigation checks.'],
+  };
+  for (const { id: classId } of CLASSES) for (const edition of Object.keys(RULES_MODES)) {
+    const traits = itemsFor(summariseSheet(build({ classId, edition })), 'traits');
+    const details = traits.filter(item => item.info).map(item => [item.text, item.info]);
+    assert.deepEqual(details, bonuses[classId] ? [bonuses[classId]] : []);
+  }
 });
 
 test('only the chosen fighting style is shown, at the levels that grant it', () => {
@@ -155,7 +168,7 @@ test('all supported sheet choices retain each ability once across ancestry, clas
           for (const item of section.items) assert.ok(item.text.trim(), context);
         }
         assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:/i, context);
-        const hasDice = edition === 'simplified' && (ancestry.id === 'human' || characterClass.id === 'rogue');
+        const hasDice = edition === 'simplified' && ancestry.id === 'human';
         assert.equal(allItems(sections).filter(item => /proficiency (?:die|dice)/i.test(item.text)).length, Number(hasDice), context);
         assert.equal(allItems(sections).filter(item => /fighting style/i.test(item.text)).length, hasStyle(c) ? 1 : 0, context);
         assert.equal(itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text)).length, c.classId === 'rogue' ? 1 : 0, context);

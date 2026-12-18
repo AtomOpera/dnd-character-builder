@@ -52,6 +52,28 @@ test('dwarf HP scales by level and uses documented average gain', () => {
   assert.equal(calculate(build({ ...dwarf, level: 2 })).hp, 23);
 });
 
+test('Tough adds 2 HP per level once from either active origin feat slot', () => {
+  for (const edition of ['5e', '5.5e']) for (const level of [1, 2]) {
+    const human = build({ edition, level });
+    const baseHp = calculate(human).hp;
+    const regularFeat = build({ ...human, originFeat: 'Tough' });
+    const humanFeat = build({ ...human, humanOriginFeat: 'Tough' });
+    const bothFeats = build({ ...regularFeat, humanOriginFeat: 'Tough' });
+    for (const character of [regularFeat, humanFeat, bothFeats]) {
+      assert.equal(calculate(character).hp, baseHp + 2 * level);
+      assert.equal(calculate(build({ ...character, edition: 'simplified' })).hp, baseHp);
+    }
+
+    const dwarf = build({ ...humanFeat, ancestry: 'dwarf' });
+    assert.equal(calculate(dwarf).hp, baseHp + level);
+    assert.equal(calculate(build({ ...dwarf, originFeat: 'Tough' })).hp, baseHp + 3 * level);
+  }
+
+  const lowConstitution = build({ classId: 'wizard', edition: '5.5e', abilities: { con: -9 } });
+  assert.equal(calculate(lowConstitution).hp, 1);
+  assert.equal(calculate(build({ ...lowConstitution, originFeat: 'Tough' })).hp, 3);
+});
+
 test('class and edition changes remove incompatible weapons and spells', () => {
   const wizard = build({ classId: 'wizard', weapon: 'truestrike', spells: ['Shield', 'Hex', 'Shield'] });
   assert.deepEqual(wizard.spells, ['Shield']);

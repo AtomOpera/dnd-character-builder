@@ -3,6 +3,7 @@ import { cantripsFor, defaultCantripsFor, extraCantripChoicesFor, hasExtraCantri
 import { normaliseSpellSelections } from './spells.js';
 
 export const STORAGE_KEY = 'character-forge-v1';
+export const NOTES_MAX_LENGTH = 4000;
 export const DEFAULT_CHARACTER = {
   originFeat: '', humanOriginFeat: '',
   name: '', level: 1, edition: 'simplified', ancestry: 'human', otherAncestry: '', elfCantrip: '', classId: 'fighter',
@@ -34,7 +35,7 @@ export function initiateLists(character, feat = character.originFeat) {
 export function normaliseCharacter(input = {}) {
   const source = input && typeof input === 'object' ? input : {};
   const c = { ...DEFAULT_CHARACTER, ...source, abilities: { ...DEFAULT_CHARACTER.abilities } };
-  for (const field of ['name', 'otherAncestry', 'elfCantrip', 'notes']) c[field] = typeof source[field] === 'string' ? source[field].slice(0, field === 'notes' ? 4000 : 120) : DEFAULT_CHARACTER[field];
+  for (const field of ['name', 'otherAncestry', 'elfCantrip', 'notes']) c[field] = typeof source[field] === 'string' ? source[field].slice(0, field === 'notes' ? NOTES_MAX_LENGTH : 120) : DEFAULT_CHARACTER[field];
   for (const a of ABILITIES) {
     const value = source.abilities?.[a.id];
     c.abilities[a.id] = typeof value === 'number' && Number.isInteger(value) ? Math.min(3, Math.max(-9, value)) : DEFAULT_CHARACTER.abilities[a.id];
@@ -89,14 +90,18 @@ export function normaliseCharacter(input = {}) {
 
 export function calculate(c) {
   const rules = RULES_MODES[c.edition];
+  const featSlots = originFeatSlotsFor(c);
   const characterClass = CLASSES.find(item => item.id === c.classId);
   const ancestry = ANCESTRIES.find(item => item.id === c.ancestry);
-  const proficiencyDice = rules.usesOriginFeats ? 0 : (ancestry.proficiencyDice ?? 0) + (characterClass.proficiencyDice ?? 0);
+  const proficiencyDice = rules.usesOriginFeats ? 0 : (ancestry.proficiencyDice ?? 0);
   const weapon = WEAPONS[c.weapon];
   const a = c.abilities;
   const total = Object.values(a).reduce((sum, value) => sum + value, 0);
   const averageHp = characterClass.hp / 2 + 1;
-  const hp = Math.max(c.level, characterClass.hp + a.con * c.level + averageHp * (c.level - 1) + (c.ancestry === 'dwarf' ? c.level : 0));
+  const baseHp = characterClass.hp + a.con * c.level + averageHp * (c.level - 1)
+    + (c.ancestry === 'dwarf' ? c.level : 0);
+  const toughHp = featSlots.some(({ feat }) => c[feat] === 'Tough') ? 2 * c.level : 0;
+  const hp = Math.max(c.level, baseHp) + toughHp;
   const armor = ARMOR[characterClass.armor === 'wizard' && c.mageArmor ? 'mageArmor' : characterClass.armor];
   const armorDex = Math.min(armor.dexCap ?? Infinity, a.dex);
   const ac = armor.baseAc + armorDex + (armor.usesCon ? a.con : 0)
@@ -114,7 +119,7 @@ export function calculate(c) {
   if (c.ancestry === 'elf' && !c.elfCantrip.trim()) missing.push('Choose your extra elf cantrip');
   if (hasExtraCantripSlot(c) && !c.extraCantrip) missing.push('Choose your extra cantrip');
   if (characterClass.spellCount && c.spells.length !== characterClass.spellCount) missing.push(`Choose ${characterClass.spellCount - c.spells.length} more spell${characterClass.spellCount - c.spells.length === 1 ? '' : 's'}`);
-  for (const { cantrips, spell, initiateLabel } of originFeatSlotsFor(c)) {
+  for (const { cantrips, spell, initiateLabel } of featSlots) {
     if (c[cantrips]?.includes('')) missing.push(`Choose two ${initiateLabel} cantrips`);
     if (c[cantrips]?.length && !c[spell]) missing.push(`Choose a ${initiateLabel} spell`);
   }

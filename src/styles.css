@@ -479,14 +479,16 @@ textarea::placeholder {
   line-height: normal;
   color: #7b5d40;
 }
-.ability-label .info-control {
+.info-dialog-trigger {
+  display: inline-grid;
   width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
+  vertical-align: middle;
 }
-.ability-info-dialog {
+.info-dialog {
   width: min(480px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   padding: 20px;
@@ -497,36 +499,36 @@ textarea::placeholder {
   line-height: 1.5;
   text-align: left;
 }
-.ability-info-dialog::backdrop {
+.info-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
 }
-.ability-info-heading {
+.info-dialog-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
 }
-.ability-info-heading h2 {
+.info-dialog-heading h2 {
   margin: 0;
   font-size: 20px;
 }
-.ability-info-heading button {
+.info-dialog-heading button {
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid #000;
   background: #fff;
 }
-.ability-info-heading button:hover {
+.info-dialog-heading button:hover {
   background: #000;
   color: #fff;
 }
-.ability-info-dialog p,
+.info-dialog p,
 .ability-skills,
 .ability-skills dd {
   margin: 0;
 }
-.ability-info-dialog .ability-info-uses {
+.info-dialog .ability-info-uses {
   margin-bottom: 14px;
 }
 .ability-skills {
@@ -1385,6 +1387,12 @@ textarea {
   left: 0;
   color: #b49b7d;
 }
+.sheet-section li > .info-dialog-trigger {
+  margin-inline-start: 4px;
+}
+.feature-info-print {
+  display: none;
+}
 .sheet-readiness {
   display: flex;
   align-items: flex-start;
@@ -2119,8 +2127,13 @@ textarea {
   .site-footer,
   .primary-button,
   .export-button,
+  .info-dialog-trigger,
+  .info-dialog,
   .toast {
     display: none !important;
+  }
+  .feature-info-print {
+    display: inline;
   }
   .page-shell {
     padding: 0;
@@ -2846,6 +2859,10 @@ textarea {
     border-top: 1px solid #000;
   }
 
+  .sheet-section--notes textarea {
+    border: 1px solid #000;
+  }
+
   .builder-sheet-sections > .sheet-section > h3,
   .builder-sheet-sections > .sheet-section > .conditional-field {
     margin: 0;
@@ -3189,7 +3206,8 @@ textarea {
     pointer-events: none;
   }
 
-  .builder-sheet-sections > .sheet-section--magic {
+  .builder-sheet-sections > .sheet-section--magic,
+  .builder-sheet-sections > .sheet-section--notes {
     grid-column: 1 / -1;
   }
 }

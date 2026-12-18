@@ -9,7 +9,18 @@ export const INITIATE_CLASSES = new Map([
   ["Magic Initiate (Druid)", "druid"],
   ["Magic Initiate (Wizard)", "wizard"],
 ]);
-export const ORIGIN_FEATS = ["Alert", ...INITIATE_CLASSES.keys(), "Savage Attacker", "Skilled"];
+export const ORIGIN_FEATS = [
+  "Alert",
+  "Crafter",
+  "Healer",
+  "Lucky",
+  ...INITIATE_CLASSES.keys(),
+  "Musician",
+  "Savage Attacker",
+  "Skilled",
+  "Tavern Brawler",
+  "Tough",
+];
 export const ORIGIN_FEAT_SLOTS = [
   {
     feat: "originFeat",
@@ -201,6 +212,11 @@ export const CLASSES = [
     focus: "DEX · WIS",
     description: "A keen eye. A practiced hunter.",
     features: [
+      {
+        level: 1,
+        text: "Wilderness / tracking",
+        info: "+2 to survival, tracking, and navigation checks.",
+      },
       { level: 1, text: "5.5e: Hunter’s Mark, 2/day." },
       {
         level: 1,
@@ -217,7 +233,6 @@ export const CLASSES = [
     hp: 8,
     armor: "light",
     focus: "DEX",
-    proficiencyDice: 3,
     description: "Quick hands. Perfect timing.",
     features: [
       {
@@ -225,7 +240,11 @@ export const CLASSES = [
         text: "+1d6 damage when attacking.",
         sheetText: "Backstabbing (+1d6 damage).",
       },
-      { level: 1, text: "Thieving." },
+      {
+        level: 1,
+        text: "Thievery / stealth",
+        info: "+3 to stealth, sleight of hand, and lockpicking checks.",
+      },
       { level: 2, text: "Cunning Action." },
     ],
   },
@@ -251,6 +270,11 @@ export const CLASSES = [
     ],
     features: [
       { level: 1, text: "3 inspiration dice." },
+      {
+        level: 1,
+        text: "Charisma / social interaction",
+        info: "+2 to persuasion, deception, and performance checks.",
+      },
       {
         level: 1,
         text: "Healing Word: 2d4 + CHA.",
