@@ -29,22 +29,19 @@ test('elf cantrips appear once with their source, including class and attack ove
   assert.ok(calculate(unfinished).missing.includes('Choose your extra elf cantrip'));
 });
 
-test('Simplified grants the Human proficiency die independently of class features', () => {
-  const character = build({ classId: 'rogue', ancestry: 'human', level: 2 });
+test('Simplified shows the Human origin feat alongside class features', () => {
+  const character = build({ classId: 'rogue', ancestry: 'human', level: 2, humanOriginFeat: 'Alert' });
   const sections = summariseSheet(character);
-  const dice = itemsFor(sections, 'traits').filter(item => item.id === 'proficiency-dice');
-  assert.deepEqual(dice, [{ id: 'proficiency-dice', text: '+1 extra proficiency die', detail: 'Human +1' }]);
+  assert.match(textFor(sections), /Human origin feat · Alert/);
   assert.match(textFor(sections), /Thievery \/ stealth/);
   assert.match(textFor(sections), /Cunning Action/);
   const backstabbing = itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text));
   assert.deepEqual(backstabbing.map(item => item.text), ['Backstabbing (+1d6 damage).']);
-  assert.equal((calculate(character).damage.match(/\+ 1d6/g) ?? []).length, 1);
-  assert.match(calculate(character).damage, /\+ 1d6$/);
-  const bard = textFor(summariseSheet(build({ classId: 'bard', ancestry: 'human' })));
+  assert.equal((calculate(character).damage.match(/\+1d6/g) ?? []).length, 1);
+  assert.match(calculate(character).damage, /\+1d6$/);
+  const bard = textFor(summariseSheet(build({ classId: 'bard', humanOriginFeat: 'Musician' })));
   assert.match(bard, /3 inspiration dice/);
-  assert.match(bard, /\+1 extra proficiency die Human \+1/);
-  const dwarfRogue = summariseSheet(build({ ancestry: 'dwarf', classId: 'rogue' }));
-  assert.doesNotMatch(textFor(dwarfRogue), /proficiency (?:die|dice)/i);
+  assert.match(bard, /Human origin feat · Musician/);
 });
 
 test('class check bonuses appear in the matching class’s traits in every rules mode', () => {
@@ -167,9 +164,7 @@ test('all supported sheet choices retain each ability once across ancestry, clas
           assert.equal(new Set(section.items.map(item => item.id)).size, section.items.length, context);
           for (const item of section.items) assert.ok(item.text.trim(), context);
         }
-        assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:/i, context);
-        const hasDice = edition === 'simplified' && ancestry.id === 'human';
-        assert.equal(allItems(sections).filter(item => /proficiency (?:die|dice)/i.test(item.text)).length, Number(hasDice), context);
+        assert.doesNotMatch(text, /\bundefined\b|\bNaN\b|Extra cantrip|Fighting style:|proficiency (?:die|dice)/i, context);
         assert.equal(allItems(sections).filter(item => /fighting style/i.test(item.text)).length, hasStyle(c) ? 1 : 0, context);
         assert.equal(itemsFor(sections, 'traits').filter(item => /backstabbing/i.test(item.text)).length, c.classId === 'rogue' ? 1 : 0, context);
 
@@ -252,22 +247,37 @@ test('Human origin feats save independently and apply only to Human characters',
   assert.match(textFor(summariseSheet(changed)), /Human origin feat · Skilled/);
 });
 
-test('switching to Simplified pauses both origin feats and restores them when switching back', () => {
+test('Magic Initiate True Strike appears once with its source when used as the attack', () => {
+  const learned = build({
+    humanOriginFeat: 'Magic Initiate (Wizard)',
+    humanInitiateCantrips: ['True Strike', 'Mage Hand'],
+  });
+  assert.ok(itemsFor(summariseSheet(learned), 'magic').some(item => item.text === 'True Strike'));
+
+  const sections = summariseSheet(build({ ...learned, weapon: 'truestrike' }));
+  const strike = allItems(sections).filter(item => item.text.startsWith('True Strike'));
+  assert.deepEqual(strike, [{ id: 'attack', text: 'True Strike · Shield', detail: 'Human Magic Initiate cantrip' }]);
+});
+
+test('Simplified keeps the Human origin feat active and restores the regular feat on return', () => {
   for (const edition of ['5e', '5.5e']) {
     const character = build({
       edition, name: 'Rowan', originFeat: 'Magic Initiate (Cleric)',
       abilities: { str: 3, dex: 0, con: 3, int: 0, wis: 0, cha: 0 },
-      initiateCantrips: ['Guidance', 'Thaumaturgy'], initiateSpell: 'Bless',
-      humanOriginFeat: 'Magic Initiate (Druid)', humanInitiateCantrips: ['Shape Water', ''],
+      initiateCantrips: ['Thaumaturgy', ''], initiateSpell: 'Bless',
+      humanOriginFeat: 'Magic Initiate (Druid)',
+      humanInitiateCantrips: ['Guidance', 'Shape Water'], humanInitiateSpell: 'Entangle',
     });
-    assert.equal(calculate(character).proficiencyDice, 0);
-    assert.deepEqual(calculate(character).missing, ['Choose two Human Magic Initiate cantrips', 'Choose a Human Magic Initiate spell']);
+    assert.deepEqual(calculate(character).missing, ['Choose two Magic Initiate cantrips']);
 
     const simplified = build({ ...character, edition: 'simplified' });
     const sheet = summariseSheet(simplified);
-    assert.equal(calculate(simplified).proficiencyDice, 1);
     assert.deepEqual(calculate(simplified).missing, []);
-    assert.doesNotMatch(textFor(sheet), /origin feat|Magic Initiate|Shape Water|Bless/i);
+    assert.match(textFor(sheet), /Human origin feat · Magic Initiate \(Druid\)/);
+    assert.match(textFor(sheet), /Entangle Human Magic Initiate spell/);
+    assert.doesNotMatch(textFor(sheet), /Magic Initiate \(Cleric\)|Thaumaturgy|Bless/i);
+    const dwarf = build({ ...simplified, ancestry: 'dwarf' });
+    assert.doesNotMatch(textFor(summariseSheet(dwarf)), /origin feat|Magic Initiate|Entangle/i);
     assert.deepEqual(build({ ...JSON.parse(JSON.stringify(simplified)), edition }), character);
   }
 });

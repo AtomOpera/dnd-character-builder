@@ -11,11 +11,13 @@ import {
   ABILITIES,
   ANCESTRIES,
   CLASSES,
+  INITIATE_CASTING_ABILITIES,
   ORIGIN_FEATS,
   RITUAL_SPELLS,
   RULES_MODES,
   STYLES,
   WEAPONS,
+  originFeatSlotsFor,
   weaponsFor,
 } from "./data.js";
 import {
@@ -25,8 +27,6 @@ import {
   NOTES_MAX_LENGTH,
   signed,
   normaliseCharacter,
-  originFeatSlotsFor,
-  proficiencyDiceText,
   calculate,
   hasStyle,
   canShield,
@@ -45,13 +45,18 @@ import "./styles.css";
 const RulesEditionContext = createContext(
   RULES_MODES[DEFAULT_CHARACTER.edition].referenceEdition,
 );
-const RULES_OPTIONS = Object.entries(RULES_MODES).map(
-  ([value, { name, usesOriginFeats }]) => ({
-    value,
-    name,
-    searchName: usesOriginFeats ? "Rules" : "Simplified rules",
-  }),
-);
+const RULES_OPTIONS = Object.entries(RULES_MODES).map(([value, { name }]) => ({
+  value,
+  name,
+  searchName: value === "simplified" ? "Simplified rules" : "Rules",
+}));
+const INITIATE_ABILITY_OPTIONS = ABILITIES.filter(({ id }) =>
+  INITIATE_CASTING_ABILITIES.includes(id),
+).map(({ id, name }) => ({
+  id,
+  name,
+  searchName: `Magic Initiate ${name} spellcasting ability`,
+}));
 
 function SpellName({ name }) {
   return (
@@ -545,7 +550,8 @@ function ChoiceSelect({
   );
 }
 
-function EquipmentControls({ character, onUpdate }) {
+function EquipmentControls({ character, stats, onUpdate }) {
+  const { ability, initiateAttack } = stats;
   return (
     <>
       <div className="equipment-grid">
@@ -643,10 +649,11 @@ function EquipmentControls({ character, onUpdate }) {
           target makes a WIS save.
         </p>
       )}
-      {["firebolt", "eldritchblast"].includes(character.weapon) && (
+      {initiateAttack && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          This attack counts as one of your cantrips.
+          This {initiateAttack.initiateLabel} attack uses{" "}
+          {ability.toUpperCase()}.
         </p>
       )}
     </>
@@ -654,6 +661,7 @@ function EquipmentControls({ character, onUpdate }) {
 }
 
 function MagicControls({ character, onUpdate }) {
+  const originFeatCantripsHeading = useId();
   const originFeatSpellsHeading = useId();
   const initiateSlots = originFeatSlotsFor(character)
     .map((slot) => ({
@@ -665,75 +673,50 @@ function MagicControls({ character, onUpdate }) {
 
   return (
     <div className="magic-controls">
-      <div className="cantrip-row">
-        <span className="spell-section-label">Cantrips</span>
-        <div className="cantrip-options">
-          {character.cantrips.map((cantrip, index) => (
-            <ChoiceSelect
-              key={index}
-              label={`Cantrip ${index + 1}`}
-              value={cantrip}
-              onChange={(nextCantrip) =>
-                onUpdate({
-                  cantrips: character.cantrips.map((name, slot) =>
-                    slot === index ? nextCantrip : name,
-                  ),
-                })
-              }
-              options={cantripChoicesFor(character, index).map((name) => ({
-                id: name,
-                name,
-              }))}
-              showSelectedDetails={false}
-              compact
-            />
-          ))}
-          {hasExtraCantripSlot(character) && (
-            <ChoiceSelect
-              label="Extra cantrip"
-              value={character.extraCantrip}
-              placeholder="Choose a cantrip"
-              onChange={(extraCantrip) => onUpdate({ extraCantrip })}
-              options={[
-                { id: "", name: "Choose a cantrip" },
-                ...extraCantripChoicesFor(character).map((name) => ({
+      {character.cantrips.length > 0 && (
+        <div className="cantrip-row">
+          <span className="spell-section-label">Cantrips</span>
+          <div className="cantrip-options">
+            {character.cantrips.map((cantrip, index) => (
+              <ChoiceSelect
+                key={index}
+                label={`Cantrip ${index + 1}`}
+                value={cantrip}
+                onChange={(nextCantrip) =>
+                  onUpdate({
+                    cantrips: character.cantrips.map((name, slot) =>
+                      slot === index ? nextCantrip : name,
+                    ),
+                  })
+                }
+                options={cantripChoicesFor(character, index).map((name) => ({
                   id: name,
                   name,
-                })),
-              ]}
-              showSelectedDetails={false}
-              compact
-            />
-          )}
-          {initiateSlots.flatMap(
-            ({ feat, cantrips, lists, initiateLabel, ancestry }) =>
-              character[cantrips].map((value, index) => (
-                <ChoiceSelect
-                  key={`${feat}-${index}`}
-                  label={`${initiateLabel} cantrip ${index + 1}`}
-                  value={value}
-                  onChange={(name) =>
-                    onUpdate({
-                      [cantrips]: character[cantrips].map((pick, i) =>
-                        i === index ? name : pick,
-                      ),
-                    })
-                  }
-                  options={[
-                    {
-                      id: "",
-                      name: `${ancestry ? "Human " : ""}Initiate cantrip ${index + 1}`,
-                    },
-                    ...lists.cantrips
-                      .filter((name) => name !== character[cantrips][1 - index])
-                      .map((name) => ({ id: name, name })),
-                  ]}
-                  compact
-                />
-              )),
-          )}
+                }))}
+                showSelectedDetails={false}
+                compact
+              />
+            ))}
+            {hasExtraCantripSlot(character) && (
+              <ChoiceSelect
+                label="Extra cantrip"
+                value={character.extraCantrip}
+                placeholder="Choose a cantrip"
+                onChange={(extraCantrip) => onUpdate({ extraCantrip })}
+                options={[
+                  { id: "", name: "Choose a cantrip" },
+                  ...extraCantripChoicesFor(character).map((name) => ({
+                    id: name,
+                    name,
+                  })),
+                ]}
+                showSelectedDetails={false}
+                compact
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {character.spellSelections.length > 0 && (
         <div className="spell-row">
           <span className="spell-section-label">Spells</span>
@@ -769,7 +752,48 @@ function MagicControls({ character, onUpdate }) {
       )}
       {initiateSlots.length > 0 && (
         <section
-          className="spell-row origin-feat-spells"
+          className="spell-row origin-feat-row"
+          aria-labelledby={originFeatCantripsHeading}
+        >
+          <span id={originFeatCantripsHeading} className="spell-section-label">
+            Cantrips from the origin feat
+          </span>
+          <div className="cantrip-options">
+            {initiateSlots.flatMap(
+              ({ feat, cantrips, lists, initiateLabel, ancestry }) =>
+                character[cantrips].map((value, index) => (
+                  <ChoiceSelect
+                    key={`${feat}-${index}`}
+                    label={`${initiateLabel} cantrip ${index + 1}`}
+                    value={value}
+                    onChange={(name) =>
+                      onUpdate({
+                        [cantrips]: character[cantrips].map((pick, i) =>
+                          i === index ? name : pick,
+                        ),
+                      })
+                    }
+                    options={[
+                      {
+                        id: "",
+                        name: `${ancestry ? "Human " : ""}Initiate cantrip ${index + 1}`,
+                      },
+                      ...lists.cantrips
+                        .filter(
+                          (name) => name !== character[cantrips][1 - index],
+                        )
+                        .map((name) => ({ id: name, name })),
+                    ]}
+                    compact
+                  />
+                )),
+            )}
+          </div>
+        </section>
+      )}
+      {initiateSlots.length > 0 && (
+        <section
+          className="spell-row origin-feat-row"
           aria-labelledby={originFeatSpellsHeading}
         >
           <span id={originFeatSpellsHeading} className="spell-section-label">
@@ -897,27 +921,50 @@ function SheetSections({ character, stats, onUpdate }) {
       )}
       {onUpdate &&
         section.id === "traits" &&
-        featSlots.map(({ feat, label, ancestry }) => (
-          <div className="field-label compact-field" key={feat}>
-            <span>{label}</span>
-            <ChoiceSelect
-              label={label}
-              value={character[feat]}
-              onChange={(name) => onUpdate({ [feat]: name })}
-              options={[
-                {
-                  id: "",
-                  name: ancestry ? "Choose a feat" : "5e no origin feat",
-                },
-                ...ORIGIN_FEATS.map((name) => ({ id: name, name })),
-              ]}
-              showSelectedDetails={false}
-              compact
-            />
-          </div>
-        ))}
+        featSlots.map(
+          ({ feat, label, ancestry, castingAbility, initiateLabel }) => (
+            <div className="origin-feat-controls" key={feat}>
+              <div className="field-label compact-field">
+                <span>{label}</span>
+                <ChoiceSelect
+                  label={label}
+                  value={character[feat]}
+                  onChange={(name) => onUpdate({ [feat]: name })}
+                  options={[
+                    {
+                      id: "",
+                      name: ancestry ? "Choose a feat" : "5e no origin feat",
+                    },
+                    ...ORIGIN_FEATS.map((name) => ({ id: name, name })),
+                  ]}
+                  showSelectedDetails={false}
+                  compact
+                />
+              </div>
+              {character[castingAbility] && (
+                <div className="field-label compact-field">
+                  <span>Cast with</span>
+                  <ChoiceSelect
+                    label={`${initiateLabel} casting ability`}
+                    value={character[castingAbility]}
+                    onChange={(ability) =>
+                      onUpdate({ [castingAbility]: ability })
+                    }
+                    options={INITIATE_ABILITY_OPTIONS}
+                    showSelectedDetails={false}
+                    compact
+                  />
+                </div>
+              )}
+            </div>
+          ),
+        )}
       {onUpdate && section.id === "equipment" && (
-        <EquipmentControls character={character} onUpdate={onUpdate} />
+        <EquipmentControls
+          character={character}
+          stats={stats}
+          onUpdate={onUpdate}
+        />
       )}
       {onUpdate &&
         character.ancestry === "other" &&
@@ -1008,10 +1055,10 @@ function Summary({ character, stats, onExport }) {
             </span>
             {/* <strong className={weapon.save ? "text-stat" : ""}> */}
             <strong className="damage-stat">
+              {/* {!weapon.save && <small>+ 1d20</small>} */}
+              {!weapon.save && "1d20 +"}
               {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
               {weapon.save ? "WIS save" : stats.attack}
-              {/* {!weapon.save && <small>+ 1d20</small>} */}
-              {!weapon.save && " +1d20"}
             </strong>
           </div>
           <div>
@@ -1083,11 +1130,6 @@ function App() {
   const [notice, setNotice] = useState("");
   const stats = calculate(character);
   const { characterClass: currentClass, rules } = stats;
-  const ancestryOptions = ANCESTRIES.map((ancestry) => {
-    const dice = ancestry.proficiencyDice;
-    if (rules.usesOriginFeats || !dice) return ancestry;
-    return { ...ancestry, benefit: proficiencyDiceText(dice) };
-  });
   const update = (patch) =>
     setCharacter((previous) => normaliseCharacter({ ...previous, ...patch }));
 
@@ -1114,9 +1156,7 @@ function App() {
       spells: [],
       spellSelections: [],
       spellChecks: [],
-      weapon: weaponsFor({ ...character, classId })[
-        nextClass.group === "Casters" ? 1 : 0
-      ],
+      weapon: weaponsFor({ classId })[nextClass.group === "Casters" ? 1 : 0],
       shield: false,
       cantrips: defaultCantripsFor(nextClass),
       cantrip: nextClass.cantrips?.[0] || "",
@@ -1137,9 +1177,6 @@ function App() {
                 ? "WIS save"
                 : `d20 ${signed(stats.attack)}`,
               damage: stats.damage,
-              ...(stats.proficiencyDice > 0 && {
-                proficiencyDice: stats.proficiencyDice,
-              }),
             },
             rules:
               "Simplified user-provided table; levels 1–2. Level 2 HP uses average hit-die gain. Druid AC uses 12 + DEX, plus 2 with a shield.",
@@ -1246,7 +1283,7 @@ function App() {
                     label="Ancestry"
                     value={character.ancestry}
                     onChange={(ancestry) => update({ ancestry })}
-                    options={ancestryOptions}
+                    options={ANCESTRIES}
                   />
                 </div>
                 <div>
@@ -1263,7 +1300,7 @@ function App() {
               <Section
                 // icon="sparkles"
                 // title="Assign ability bonuses and penalties totalling +6. Maximum +3 each"
-                description="Assign ability bonuses and penalties totalling +6. +3 max (e.g. +0, +3, +3, 0, +1, −1)."
+                description="Assign ability bonuses and penalties totalling +6. +3 max (e.g. +0 +3 +3 +0 +1 −1)."
                 aside={
                   <span
                     className={`points-badge ${stats.total === 6 ? "valid" : "invalid"}`}
@@ -1395,10 +1432,10 @@ function App() {
                   </span>
                   {/* <strong className={weapon.save ? "text-stat" : ""}> */}
                   <strong className="damage-stat">
+                    {/* {!weapon.save && <small>+ 1d20</small>} */}
+                    {!stats.weapon.save && "1d20 +"}
                     {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
                     {stats.weapon.save ? "WIS save" : stats.attack}
-                    {/* {!weapon.save && <small>+ 1d20</small>} */}
-                    {!stats.weapon.save && " +1d20"}
                   </strong>
                 </div>
                 <div>

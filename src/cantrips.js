@@ -1,4 +1,4 @@
-import { CLASSES, WEAPONS } from './data.js';
+import { CLASSES, attackCantripsFor, cantripKey } from './data.js';
 
 // Keep the original table choices and a small set of utility alternatives.
 const EXTRA_CANTRIPS = {
@@ -14,16 +14,11 @@ export function cantripsFor(character) {
   const extra = character.classId === 'druid' && character.edition !== '5e'
     ? ['Message']
     : EXTRA_CANTRIPS[character.classId] ?? [];
-  return [...characterClass.cantrips, ...extra];
+  return [...characterClass.cantrips, ...extra, ...attackCantripsFor(character).map(({ name }) => name)];
 }
 
-const cantripKey = name => typeof name === 'string'
-  ? name.trim().replace(/\s+/g, ' ').toLowerCase()
-  : '';
-
 export function hasExtraCantripSlot(character) {
-  const characterClass = CLASSES.find(item => item.id === character.classId);
-  return Boolean(characterClass?.cantrips?.length && !WEAPONS[character.weapon]?.spell && extraCantripChoicesFor(character).length);
+  return extraCantripChoicesFor(character).length > 0;
 }
 
 export function extraCantripChoicesFor(character) {

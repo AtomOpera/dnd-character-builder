@@ -1,4 +1,4 @@
-import { ABILITIES, ANCESTRIES, ARMOR, CLASSES, INITIATE_CLASSES, ORIGIN_FEATS, ORIGIN_FEAT_SLOTS, RULES_MODES, STYLES, WEAPONS, weaponsFor } from './data.js';
+import { ABILITIES, ANCESTRIES, ARMOR, CLASSES, INITIATE_CASTING_ABILITIES, INITIATE_CLASSES, ORIGIN_FEATS, ORIGIN_FEAT_SLOTS, RULES_MODES, STYLES, WEAPONS, initiateAttackSlotFor, isElfAttackCantrip, originFeatSlotsFor, weaponsFor } from './data.js';
 import { cantripsFor, defaultCantripsFor, extraCantripChoicesFor, hasExtraCantripSlot } from './cantrips.js';
 import { normaliseSpellSelections } from './spells.js';
 
@@ -14,22 +14,15 @@ export const DEFAULT_CHARACTER = {
 
 export const signed = value => value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
 export const diceWithBonus = (dice, bonus) => bonus === 0 ? dice : `${dice} ${signed(bonus)}`;
-export const proficiencyDiceText = count => `+${count} extra proficiency ${count === 1 ? 'die' : 'dice'}`;
 export const hasStyle = c => c.classId === 'fighter' || (['paladin', 'ranger'].includes(c.classId) && c.level >= 2);
 export const canShield = c => ['barbarian', 'fighter', 'paladin', 'ranger', 'cleric', 'druid'].includes(c.classId) && !WEAPONS[c.weapon].twoHanded;
-
-export function originFeatSlotsFor(character) {
-  if (!RULES_MODES[character.edition].usesOriginFeats) return [];
-  return ORIGIN_FEAT_SLOTS.filter(slot => !slot.ancestry || slot.ancestry === character.ancestry);
-}
 
 export function initiateLists(character, feat = character.originFeat) {
   const classId = INITIATE_CLASSES.get(feat);
   if (!classId) return null;
-  return {
-    cantrips: cantripsFor({ classId, edition: character.edition }),
-    spells: CLASSES.find(item => item.id === classId).spells,
-  };
+  const cantrips = cantripsFor({ classId, edition: character.edition });
+  const { spells, casting } = CLASSES.find(item => item.id === classId);
+  return { cantrips, spells, casting };
 }
 
 export function normaliseCharacter(input = {}) {
@@ -46,9 +39,20 @@ export function normaliseCharacter(input = {}) {
   if (!ANCESTRIES.some(item => item.id === c.ancestry)) c.ancestry = DEFAULT_CHARACTER.ancestry;
   if (!STYLES.some(item => item.id === c.style)) c.style = DEFAULT_CHARACTER.style;
   const currentClass = CLASSES.find(item => item.id === c.classId);
-  const allowed = weaponsFor(c);
-  if (!allowed.includes(c.weapon)) c.weapon = allowed.includes('truestrike') ? 'truestrike' : allowed[0];
-  c.shield = Boolean(c.shield) && canShield(c);
+  for (const { feat, cantrips, spell, castingAbility } of ORIGIN_FEAT_SLOTS) {
+    if (!ORIGIN_FEATS.includes(c[feat])) c[feat] = '';
+    const lists = initiateLists(c, c[feat]);
+    const picks = Array.isArray(source[cantrips]) ? source[cantrips] : [];
+    c[cantrips] = lists ? [0, 1].map(index => {
+      const name = picks[index];
+      return lists.cantrips.includes(name) && picks.indexOf(name) === index ? name : '';
+    }) : [];
+    c[spell] = lists?.spells.includes(source[spell]) ? source[spell] : '';
+    const savedAbility = source[castingAbility];
+    c[castingAbility] = lists
+      ? (INITIATE_CASTING_ABILITIES.includes(savedAbility) ? savedAbility : currentClass.casting ?? lists.casting)
+      : '';
+  }
   c.mageArmor = Boolean(c.mageArmor) && c.classId === 'wizard';
   c.spellSelections = normaliseSpellSelections(source, currentClass);
   c.spells = c.spellSelections.filter(Boolean);
@@ -73,18 +77,11 @@ export function normaliseCharacter(input = {}) {
   c.extraCantrip = typeof source.extraCantrip === 'string' && extraCantripChoicesFor(c).includes(source.extraCantrip)
     ? source.extraCantrip
     : '';
+  const allowed = weaponsFor(c);
+  if (!allowed.includes(c.weapon)) c.weapon = allowed[0];
+  c.shield = Boolean(c.shield) && canShield(c);
   // Keep the original field for older exports and single-cantrip saved characters.
   c.cantrip = c.cantrips[0] || '';
-  for (const { feat, cantrips, spell } of ORIGIN_FEAT_SLOTS) {
-    if (!ORIGIN_FEATS.includes(c[feat])) c[feat] = '';
-    const lists = initiateLists(c, c[feat]);
-    const picks = Array.isArray(source[cantrips]) ? source[cantrips] : [];
-    c[cantrips] = lists ? [0, 1].map(index => {
-      const name = picks[index];
-      return lists.cantrips.includes(name) && picks.indexOf(name) === index ? name : '';
-    }) : [];
-    c[spell] = lists?.spells.includes(source[spell]) ? source[spell] : '';
-  }
   return c;
 }
 
@@ -93,7 +90,6 @@ export function calculate(c) {
   const featSlots = originFeatSlotsFor(c);
   const characterClass = CLASSES.find(item => item.id === c.classId);
   const ancestry = ANCESTRIES.find(item => item.id === c.ancestry);
-  const proficiencyDice = rules.usesOriginFeats ? 0 : (ancestry.proficiencyDice ?? 0);
   const weapon = WEAPONS[c.weapon];
   const a = c.abilities;
   const total = Object.values(a).reduce((sum, value) => sum + value, 0);
@@ -106,12 +102,17 @@ export function calculate(c) {
   const armorDex = Math.min(armor.dexCap ?? Infinity, a.dex);
   const ac = armor.baseAc + armorDex + (armor.usesCon ? a.con : 0)
     + (c.shield && canShield(c) ? 2 : 0) + (hasStyle(c) && c.style === 'defense' ? 1 : 0);
-  const ability = weapon.ability === 'casting' ? characterClass.casting : weapon.ability;
+  let ability = weapon.ability;
+  const initiateAttack = weapon.spell ? initiateAttackSlotFor(c, weapon) : undefined;
+  if (weapon.spell) {
+    ability = isElfAttackCantrip(c, weapon) ? 'int' : characterClass.casting;
+    if (initiateAttack) ability = c[initiateAttack.castingAbility];
+  }
   const attack = 2 + a[ability] + (hasStyle(c) && c.style === 'archery' && weapon.ranged ? 2 : 0);
   let damageBonus = weapon.save || ['firebolt', 'eldritchblast'].includes(weapon.id) ? 0 : a[ability];
   if (weapon.id === 'eldritchblast' && c.level >= 2) damageBonus = a.cha;
   if (hasStyle(c) && c.style === 'dueling' && !weapon.twoHanded && !weapon.spell) damageBonus += 2;
-  const damage = `${diceWithBonus(weapon.dice, damageBonus)}${c.classId === 'rogue' ? ' + 1d6' : ''}`;
+  const damage = `${diceWithBonus(weapon.dice, damageBonus)}${c.classId === 'rogue' ? ' +1d6' : ''}`;
   const missing = [];
   if (!c.name.trim()) missing.push('Add a character name');
   if (total !== 6) missing.push(`Assign ability bonuses totalling +6 (currently ${signed(total)})`);
@@ -125,5 +126,5 @@ export function calculate(c) {
   }
   const cantrips = [...(c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []))];
   if (hasExtraCantripSlot(c) && c.extraCantrip) cantrips.push(c.extraCantrip);
-  return { rules, characterClass, ancestry, weapon, armor, total, hp, ac, attack, damage, ability, missing, proficiencyDice, features: characterClass.features.filter(f => f.level <= c.level), cantrips };
+  return { rules, characterClass, ancestry, weapon, armor, total, hp, ac, attack, damage, ability, initiateAttack, missing, features: characterClass.features.filter(f => f.level <= c.level), cantrips };
 }

@@ -1,7 +1,7 @@
 export const RULES_MODES = {
-  simplified: { name: "Simplified", referenceEdition: "5.5e", usesOriginFeats: false },
-  "5.5e": { name: "5.5e", referenceEdition: "5.5e", usesOriginFeats: true },
-  "5e": { name: "5e", referenceEdition: "5e", usesOriginFeats: true },
+  simplified: { name: "Simplified", referenceEdition: "5.5e", usesStandardOriginFeat: false },
+  "5.5e": { name: "5.5e", referenceEdition: "5.5e", usesStandardOriginFeat: true },
+  "5e": { name: "5e", referenceEdition: "5e", usesStandardOriginFeat: true },
 };
 
 export const INITIATE_CLASSES = new Map([
@@ -9,6 +9,7 @@ export const INITIATE_CLASSES = new Map([
   ["Magic Initiate (Druid)", "druid"],
   ["Magic Initiate (Wizard)", "wizard"],
 ]);
+export const INITIATE_CASTING_ABILITIES = ["int", "wis", "cha"];
 export const ORIGIN_FEATS = [
   "Alert",
   "Crafter",
@@ -27,6 +28,7 @@ export const ORIGIN_FEAT_SLOTS = [
     label: "Origin feat",
     cantrips: "initiateCantrips",
     spell: "initiateSpell",
+    castingAbility: "initiateCastingAbility",
     initiateLabel: "Magic Initiate",
   },
   {
@@ -35,9 +37,17 @@ export const ORIGIN_FEAT_SLOTS = [
     label: "Human origin feat",
     cantrips: "humanInitiateCantrips",
     spell: "humanInitiateSpell",
+    castingAbility: "humanInitiateCastingAbility",
     initiateLabel: "Human Magic Initiate",
   },
 ];
+
+export function originFeatSlotsFor(character) {
+  const usesStandardOriginFeat = RULES_MODES[character.edition]?.usesStandardOriginFeat;
+  return ORIGIN_FEAT_SLOTS.filter(({ ancestry }) =>
+    ancestry ? ancestry === character.ancestry : usesStandardOriginFeat,
+  );
+}
 
 export const ABILITIES = [
   {
@@ -132,7 +142,6 @@ export const ANCESTRIES = [
     name: "Human",
     icon: "sun",
     benefit: "Extra origin feat",
-    proficiencyDice: 1,
   },
   {
     id: "other",
@@ -463,39 +472,40 @@ export const WEAPONS = {
   truestrike: {
     id: "truestrike",
     name: "True Strike",
-    ability: "casting",
     dice: "1d8",
     spell: true,
+    classes: ["bard", "warlock", "wizard"],
+    referenceEdition: "5.5e",
   },
   tollthedead: {
     id: "tollthedead",
     name: "Toll the Dead",
-    ability: "wis",
     dice: "1d12",
     save: true,
     spell: true,
+    classes: ["cleric", "warlock", "wizard"],
   },
   shillelagh: {
     id: "shillelagh",
     name: "Shillelagh",
-    ability: "wis",
     dice: "1d8",
     melee: true,
     spell: true,
+    classes: ["druid"],
   },
   eldritchblast: {
     id: "eldritchblast",
     name: "Eldritch Blast",
-    ability: "cha",
     dice: "1d10",
     spell: true,
+    classes: ["warlock"],
   },
   firebolt: {
     id: "firebolt",
     name: "Fire Bolt",
-    ability: "int",
     dice: "1d10",
     spell: true,
+    classes: ["wizard"],
   },
 };
 
@@ -509,22 +519,49 @@ export const STYLES = [
   { id: "defense", name: "Defense", description: "+1 armor class" },
 ];
 
-export function weaponsFor(character) {
+const attackCantrips = Object.values(WEAPONS).filter((weapon) => weapon.spell);
+const supportsAttackCantrip = (weapon, edition) =>
+  !weapon.referenceEdition || weapon.referenceEdition === RULES_MODES[edition]?.referenceEdition;
+
+export const cantripKey = (name) =>
+  typeof name === "string" ? name.trim().replace(/\s+/g, " ").toLowerCase() : "";
+
+export function attackCantripsFor({ classId, edition }) {
+  return attackCantrips.filter((weapon) =>
+    weapon.classes.includes(classId) && supportsAttackCantrip(weapon, edition),
+  );
+}
+
+export function initiateAttackSlotFor(character, weapon) {
+  return originFeatSlotsFor(character).find(({ feat, cantrips }) =>
+    weapon.classes.includes(INITIATE_CLASSES.get(character[feat])) &&
+    character[cantrips]?.includes(weapon.name),
+  );
+}
+
+export function isElfAttackCantrip(character, weapon) {
+  return character.ancestry === "elf" &&
+    weapon.classes.includes("wizard") &&
+    cantripKey(character.elfCantrip) === cantripKey(weapon.name);
+}
+
+function physicalWeaponsFor(character) {
   if (character.classId === "rogue")
     return ["rapier", "crossbow", "dualblades"];
   const characterClass = CLASSES.find((c) => c.id === character.classId);
   if (characterClass.group === "Martials")
     return ["longsword", "rapier", "trident", "longbow", "greatsword"];
-  const options = ["dagger", "crossbow"];
-  if (
-    RULES_MODES[character.edition]?.referenceEdition === "5.5e" &&
-    ["bard", "warlock", "wizard"].includes(character.classId)
-  )
-    options.push("truestrike");
-  if (["cleric", "warlock", "wizard"].includes(character.classId))
-    options.push("tollthedead");
-  if (character.classId === "druid") options.push("shillelagh");
-  if (character.classId === "warlock") options.push("eldritchblast");
-  if (character.classId === "wizard") options.push("firebolt");
+  return ["dagger", "crossbow"];
+}
+
+export function weaponsFor(character) {
+  const options = physicalWeaponsFor(character);
+  for (const weapon of attackCantrips) {
+    if (!supportsAttackCantrip(weapon, character.edition)) continue;
+    const learnedByClass = weapon.classes.includes(character.classId) &&
+      (character.cantrips?.includes(weapon.name) || character.extraCantrip === weapon.name);
+    if (learnedByClass || initiateAttackSlotFor(character, weapon) || isElfAttackCantrip(character, weapon))
+      options.push(weapon.id);
+  }
   return options;
 }

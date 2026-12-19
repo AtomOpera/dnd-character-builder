@@ -2804,8 +2804,13 @@ textarea {
     min-width: 0;
   }
 
-  .builder-sheet-sections > .sheet-section--traits > .compact-field {
+  .builder-sheet-sections .origin-feat-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     align-self: flex-start;
+    gap: var(--sheet-item-gap) var(--sheet-column-gap);
+    min-width: 0;
   }
 
   .builder-sheet-sections .magic-controls {
@@ -3047,7 +3052,7 @@ textarea {
     padding-block: 7px;
   }
 
-  .builder-sheet-sections .origin-feat-spells {
+  .builder-sheet-sections .origin-feat-row {
     flex-basis: 100%;
     grid-template-columns: fit-content(45%) minmax(0, 1fr);
   }

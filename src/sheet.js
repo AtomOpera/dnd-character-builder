@@ -1,5 +1,5 @@
-import { STYLES } from './data.js';
-import { calculate, canShield, hasStyle, originFeatSlotsFor, proficiencyDiceText } from './model.js';
+import { STYLES, originFeatSlotsFor } from './data.js';
+import { calculate, canShield, hasStyle } from './model.js';
 
 const cleanName = name => name.trim().replace(/\s+/g, ' ');
 const magicKey = name => cleanName(name).toLowerCase();
@@ -21,14 +21,6 @@ export function summariseSheet(character, stats = calculate(character)) {
     traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.' });
   } else if (c.ancestry !== 'human') {
     traits.push({ id: 'ancestry', text: stats.ancestry.benefit });
-  }
-
-  if (stats.proficiencyDice) {
-    traits.push({
-      id: 'proficiency-dice',
-      text: proficiencyDiceText(stats.proficiencyDice),
-      detail: `${stats.ancestry.name} +${stats.proficiencyDice}`,
-    });
   }
 
   stats.features.forEach((feature, index) => {
@@ -60,18 +52,27 @@ export function summariseSheet(character, stats = calculate(character)) {
   stats.cantrips.forEach(name => addMagic(name, 'cantrip'));
   if (c.ancestry === 'elf') addMagic(c.elfCantrip, 'elf');
   c.spells.forEach(name => addMagic(name, 'spell'));
-  for (const { feat, label, cantrips, spell, initiateLabel } of featSlots) {
-    if (c[feat]) traits.push({ id: feat, text: `${label} · ${c[feat]}` });
+  for (const { feat, label, cantrips, spell, castingAbility, initiateLabel } of featSlots) {
+    if (c[feat]) traits.push({
+      id: feat,
+      text: `${label} · ${c[feat]}`,
+      ...(c[castingAbility] && { detail: `${c[castingAbility].toUpperCase()} casting` }),
+    });
     c[cantrips]?.forEach(name => addMagic(name, `${initiateLabel} cantrip`));
     if (c[spell]) addMagic(c[spell], `${initiateLabel} spell`);
   }
   if (c.mageArmor) addMagic('Mage Armor', 'active');
 
   // A damage cantrip already has a named attack entry and calculated stats.
-  // Keep its ancestry source there if the elf chose the same cantrip.
+  // Keep any ancestry or feat sources with that attack.
   if (stats.weapon.spell) {
     const attack = magic.get(magicKey(stats.weapon.name));
-    if (attack?.kinds.has('elf')) equipment[0].detail = 'Elf cantrip';
+    if (attack) {
+      const sources = featSlots.map(({ initiateLabel }) => `${initiateLabel} cantrip`)
+        .filter(label => attack.kinds.has(label));
+      if (attack.kinds.has('elf')) sources.unshift('Elf cantrip');
+      if (sources.length) equipment[0].detail = sources.join(' · ');
+    }
     magic.delete(magicKey(stats.weapon.name));
   }
 
