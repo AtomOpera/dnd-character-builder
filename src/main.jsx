@@ -670,9 +670,10 @@ function EquipmentControls({ character, stats, onUpdate }) {
   );
 }
 
-function MagicControls({ character, onUpdate }) {
+function MagicControls({ character, innateSpells, onUpdate }) {
   const originFeatCantripsHeading = useId();
   const originFeatSpellsHeading = useId();
+  const ancestryMagicHeading = useId();
   const initiateSlots = originFeatSlotsFor(character)
     .map((slot) => ({
       ...slot,
@@ -762,7 +763,7 @@ function MagicControls({ character, onUpdate }) {
       )}
       {initiateSlots.length > 0 && (
         <section
-          className="spell-row origin-feat-row"
+          className="spell-row magic-source-row"
           aria-labelledby={originFeatCantripsHeading}
         >
           <span id={originFeatCantripsHeading} className="spell-section-label">
@@ -803,7 +804,7 @@ function MagicControls({ character, onUpdate }) {
       )}
       {initiateSlots.length > 0 && (
         <section
-          className="spell-row origin-feat-row"
+          className="spell-row magic-source-row"
           aria-labelledby={originFeatSpellsHeading}
         >
           <span id={originFeatSpellsHeading} className="spell-section-label">
@@ -832,6 +833,24 @@ function MagicControls({ character, onUpdate }) {
                 </div>
               ),
             )}
+          </div>
+        </section>
+      )}
+      {innateSpells.length > 0 && (
+        <section
+          className="spell-row magic-source-row"
+          aria-labelledby={ancestryMagicHeading}
+        >
+          <span id={ancestryMagicHeading} className="spell-section-label">
+            Ancestry magic
+          </span>
+          <div className="cantrip-options">
+            {innateSpells.map((name) => (
+              <div className="spell-reference" key={name}>
+                <SpellName name={name} />
+                <DropdownInfoLink name={name} />
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -870,10 +889,13 @@ function MagicControls({ character, onUpdate }) {
 function SheetSections({ character, stats, onUpdate }) {
   const sections = summariseSheet(character, stats);
   const featSlots = originFeatSlotsFor(character);
+  const { ancestry, ancestryMagic } = stats;
+  const innateSpells = [...ancestryMagic.cantrips, ...ancestryMagic.spells];
   const showElfCantrip = Boolean(onUpdate && character.ancestry === "elf");
   const showMagicControls = Boolean(
     onUpdate &&
     (stats.characterClass.spells ||
+      innateSpells.length > 0 ||
       featSlots.some(({ cantrips }) => character[cantrips].length)),
   );
 
@@ -929,6 +951,41 @@ function SheetSections({ character, stats, onUpdate }) {
             ))}
         </ul>
       )}
+      {onUpdate && section.id === "traits" && ancestry.lineages && (
+        <div className="feature-choice-controls">
+          <div className="field-label compact-field">
+            <span>{ancestry.lineageLabel}</span>
+            <ChoiceSelect
+              label={ancestry.lineageLabel}
+              value={character.ancestryLineage}
+              onChange={(ancestryLineage) => onUpdate({ ancestryLineage })}
+              options={[
+                { id: "", name: "Choose a lineage" },
+                ...ancestry.lineages,
+              ]}
+              showSelectedDetails={false}
+              compact
+            />
+          </div>
+          {character.ancestryCastingAbility && (
+            <div className="field-label compact-field">
+              <span>Cast with</span>
+              <ChoiceSelect
+                label="Ancestry casting ability"
+                value={character.ancestryCastingAbility}
+                onChange={(ancestryCastingAbility) => onUpdate({ ancestryCastingAbility })}
+                options={INITIATE_ABILITY_OPTIONS.map(({ id, name }) => ({
+                  id,
+                  name,
+                  searchName: `${ancestry.name} ${name} spellcasting ability`,
+                }))}
+                showSelectedDetails={false}
+                compact
+              />
+            </div>
+          )}
+        </div>
+      )}
       {onUpdate &&
         section.id === "traits" &&
         hasMetamagic(character) &&
@@ -959,7 +1016,7 @@ function SheetSections({ character, stats, onUpdate }) {
         section.id === "traits" &&
         featSlots.map(
           ({ feat, label, ancestry, castingAbility, initiateLabel }) => (
-            <div className="origin-feat-controls" key={feat}>
+            <div className="feature-choice-controls" key={feat}>
               <div className="field-label compact-field">
                 <span>{label}</span>
                 <ChoiceSelect
@@ -1033,7 +1090,11 @@ function SheetSections({ character, stats, onUpdate }) {
         </div>
       )}
       {showMagicControls && section.id === "magic" && (
-        <MagicControls character={character} onUpdate={onUpdate} />
+        <MagicControls
+          character={character}
+          innateSpells={innateSpells}
+          onUpdate={onUpdate}
+        />
       )}
     </div>
   ));
@@ -1041,7 +1102,7 @@ function SheetSections({ character, stats, onUpdate }) {
 
 function Summary({ character, stats, onExport }) {
   const c = character;
-  const { characterClass, ancestry, weapon } = stats;
+  const { characterClass, ancestry } = stats;
   const ancestryName =
     c.ancestry === "other"
       ? c.otherAncestry || "Other ancestry"
@@ -1087,14 +1148,10 @@ function Summary({ character, stats, onExport }) {
           <div>
             <span className="stat-label">
               <Icon name="swords" size={15} />
-              {weapon.save ? "Attack type" : "Attack bonus"}
+              {stats.save ? "Attack type" : "Attack bonus"}
             </span>
-            {/* <strong className={weapon.save ? "text-stat" : ""}> */}
             <strong className="damage-stat">
-              {/* {!weapon.save && <small>+ 1d20</small>} */}
-              {!weapon.save && "1d20 +"}
-              {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
-              {weapon.save ? "WIS save" : stats.attack}
+              {stats.save || `1d20 + ${stats.attack}`}
             </strong>
           </div>
           <div>
@@ -1209,9 +1266,7 @@ function App() {
             summary: {
               hp: stats.hp,
               ac: stats.ac,
-              attack: stats.weapon.save
-                ? "WIS save"
-                : `d20 ${signed(stats.attack)}`,
+              attack: stats.save || `d20 ${signed(stats.attack)}`,
               damage: stats.damage,
             },
             rules:
@@ -1464,14 +1519,10 @@ function App() {
                 <div>
                   <span className="stat-label">
                     <Icon name="swords" size={15} />
-                    {stats.weapon.save ? "Attack type" : "Attack bonus"}
+                    {stats.save ? "Attack type" : "Attack bonus"}
                   </span>
-                  {/* <strong className={weapon.save ? "text-stat" : ""}> */}
                   <strong className="damage-stat">
-                    {/* {!weapon.save && <small>+ 1d20</small>} */}
-                    {!stats.weapon.save && "1d20 +"}
-                    {/* {weapon.save ? "WIS save" : signed(stats.attack)} */}
-                    {stats.weapon.save ? "WIS save" : stats.attack}
+                    {stats.save || `1d20 + ${stats.attack}`}
                   </strong>
                 </div>
                 <div>

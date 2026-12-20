@@ -124,12 +124,105 @@ export const ABILITIES = [
 ];
 
 export const ANCESTRIES = [
+  {
+    id: "aasimar",
+    name: "Aasimar",
+    icon: "sun",
+    benefit: "Celestial resistance · Healing Hands",
+    cantrips: ["Light"],
+    traits: [
+      { text: "Darkvision (60 ft.)" },
+      { text: "Celestial Resistance · necrotic and radiant" },
+      { text: "Healing Hands", info: "Touch a creature as a magic action to heal it for 2d4 HP, once per long rest." },
+      { text: "Light Bearer · casts Light with CHA" },
+    ],
+  },
+  {
+    id: "dragonborn",
+    name: "Dragonborn",
+    icon: "flame",
+    benefit: "Breath Weapon · draconic resistance",
+    lineageLabel: "Draconic ancestry",
+    lineages: [
+      ["Black", "acid"], ["Blue", "lightning"], ["Brass", "fire"],
+      ["Bronze", "lightning"], ["Copper", "acid"], ["Gold", "fire"],
+      ["Green", "poison"], ["Red", "fire"], ["Silver", "cold"], ["White", "cold"],
+    ].map(([dragon, damage]) => ({
+      id: dragon.toLowerCase(),
+      name: `${dragon} dragon`,
+      detail: `1d10 ${damage} breath · ${damage} resistance`,
+    })),
+    traits: [
+      { text: "Darkvision (60 ft.)" },
+      {
+        text: "Breath Weapon",
+        info: "Replace one attack with a 15-ft. cone or a 30-ft. line 5 ft. wide. Targets make a DEX save against 10 + CON. Your draconic ancestry determines the damage type. Deal 1d10 on a failed save or half on a success. Two uses per long rest.",
+      },
+    ],
+  },
   { id: "dwarf", name: "Dwarf", icon: "mountain", benefit: "+1 HP per level" },
   {
     id: "elf",
     name: "Elf",
     icon: "leaf",
     benefit: "Extra cantrip · keen senses",
+    traits: [
+      {
+        text: "Keen Senses",
+        info: "In Simplified and 5.5e, choose proficiency in Insight, Perception, or Survival. In 5e, you gain proficiency in Perception.",
+      },
+      {
+        text: "Trance",
+        info: "Meditate consciously for 4 hours to complete a long rest. Elves don’t need sleep and are immune to magical sleep.",
+      },
+    ],
+  },
+  {
+    id: "gnome",
+    name: "Gnome",
+    icon: "sparkles",
+    benefit: "Gnomish Cunning · lineage magic",
+    defaultCastingAbility: "int",
+    lineageLabel: "Gnomish lineage",
+    traits: [
+      { text: "Darkvision (60 ft.)" },
+      { text: "Gnomish Cunning · advantage on INT, WIS, and CHA saves" },
+    ],
+    lineages: [
+      {
+        id: "forest",
+        name: "Forest Gnome",
+        cantrips: ["Minor Illusion"],
+        spells: ["Speak with Animals"],
+        info: "Cast Speak with Animals twice per long rest without a spell slot. You can also cast it using your spell slots.",
+      },
+      {
+        id: "rock",
+        name: "Rock Gnome",
+        cantrips: ["Mending", "Prestidigitation"],
+        info: "Spend 10 minutes casting Prestidigitation to make a tiny clockwork device with 1 HP and AC 5. A creature can touch it as a bonus action to trigger one Prestidigitation effect you chose when making it. Up to three devices can exist at once. Each lasts 8 hours or until you dismantle it with a Utilize action.",
+      },
+    ],
+  },
+  {
+    id: "goliath",
+    name: "Goliath",
+    icon: "mountain",
+    benefit: "Giant Ancestry · Powerful Build",
+    lineageLabel: "Giant ancestry",
+    traits: [
+      { text: "35 ft. walking speed" },
+      { text: "Powerful Build", info: "You count as one size larger for carrying capacity and have advantage on checks to escape a grapple." },
+      { text: "Giant Ancestry · two uses per long rest" },
+    ],
+    lineages: [
+      { id: "cloud", name: "Cloud Giant", detail: "Cloud’s Jaunt", info: "As a bonus action, teleport up to 30 ft. to an empty space you can see." },
+      { id: "fire", name: "Fire Giant", detail: "Fire’s Burn", info: "Add 1d10 fire damage when you hit and damage a target with an attack." },
+      { id: "frost", name: "Frost Giant", detail: "Frost’s Chill", info: "On a damaging hit, add 1d6 cold damage and lower the target’s speed by 10 ft. until your next turn starts." },
+      { id: "hill", name: "Hill Giant", detail: "Hill’s Tumble", info: "Knock a Large or smaller target prone when you hit and damage it with an attack." },
+      { id: "stone", name: "Stone Giant", detail: "Stone’s Endurance", info: "Use your reaction when damaged to reduce that damage by 1d12 + CON." },
+      { id: "storm", name: "Storm Giant", detail: "Storm’s Thunder", info: "When a creature within 60 ft. damages you, use your reaction to deal 1d8 thunder damage to it." },
+    ],
   },
   {
     id: "halfling",
@@ -144,6 +237,34 @@ export const ANCESTRIES = [
     benefit: "Extra origin feat",
   },
   {
+    id: "orc",
+    name: "Orc",
+    icon: "shield",
+    benefit: "Adrenaline Rush · Relentless Endurance",
+    traits: [
+      { text: "Darkvision (120 ft.)" },
+      { text: "Adrenaline Rush", info: "Dash as a bonus action and gain 2 temporary HP. Two uses per short or long rest." },
+      { text: "Relentless Endurance", info: "Stay at 1 HP when damage would reduce you to 0 HP without killing you outright. Once per long rest." },
+    ],
+  },
+  {
+    id: "tiefling",
+    name: "Tiefling",
+    icon: "flame",
+    benefit: "Fiendish magic · damage resistance",
+    defaultCastingAbility: "cha",
+    lineageLabel: "Fiendish legacy",
+    cantrips: ["Thaumaturgy"],
+    traits: [
+      { text: "Darkvision (60 ft.)" },
+    ],
+    lineages: [
+      { id: "abyssal", name: "Abyssal", detail: "Poison resistance", cantrips: ["Poison Spray"] },
+      { id: "chthonic", name: "Chthonic", detail: "Necrotic resistance", cantrips: ["Chill Touch"] },
+      { id: "infernal", name: "Infernal", detail: "Fire resistance", cantrips: ["Fire Bolt"] },
+    ],
+  },
+  {
     id: "other",
     name: "Other",
     icon: "sparkles",
@@ -151,7 +272,19 @@ export const ANCESTRIES = [
   },
 ];
 
-export const RITUAL_SPELLS = ["Detect Magic", "Find Familiar"];
+export function ancestryLineageFor(ancestry, lineageId) {
+  return ancestry.lineages?.find(({ id }) => id === lineageId);
+}
+
+export function ancestryMagicFor(character, ancestry = ANCESTRIES.find(({ id }) => id === character.ancestry)) {
+  const lineage = ancestry && ancestryLineageFor(ancestry, character.ancestryLineage);
+  return {
+    cantrips: [...(ancestry?.cantrips ?? []), ...(lineage?.cantrips ?? [])],
+    spells: lineage?.spells ?? [],
+  };
+}
+
+export const RITUAL_SPELLS = ["Detect Magic", "Find Familiar", "Speak with Animals"];
 export const METAMAGIC_OPTIONS = [
   "Careful Spell", "Distant Spell", "Empowered Spell", "Extended Spell",
   "Heightened Spell", "Quickened Spell", "Seeking Spell", "Subtle Spell",
@@ -588,7 +721,7 @@ export const WEAPONS = {
     id: "tollthedead",
     name: "Toll the Dead",
     dice: "1d8 or 1d12",
-    save: true,
+    save: "wis",
     spell: true,
     classes: ["cleric", "warlock", "wizard"],
   },
@@ -635,6 +768,67 @@ export const WEAPONS = {
     spell: true,
     classes: ["sorcerer"],
     info: "Choose acid, cold, fire, lightning, poison, psychic, or thunder damage. Each 8 lets you roll another d8, up to your CHA modifier in extra dice.",
+  },
+  sacredflame: {
+    id: "sacredflame",
+    name: "Sacred Flame",
+    dice: "1d8",
+    save: "dex",
+    spell: true,
+    classes: ["cleric"],
+  },
+  createbonfire: {
+    id: "createbonfire",
+    name: "Create Bonfire",
+    dice: "1d8",
+    save: "dex",
+    spell: true,
+    classes: ["druid", "wizard"],
+  },
+  poisonspray: {
+    id: "poisonspray",
+    name: "Poison Spray",
+    dice: "1d12",
+    legacySave: "con",
+    ranged: true,
+    damageUsesAbility: false,
+    spell: true,
+    classes: ["druid", "wizard"],
+  },
+  thornwhip: {
+    id: "thornwhip",
+    name: "Thorn Whip",
+    dice: "1d6",
+    melee: true,
+    damageUsesAbility: false,
+    spell: true,
+    classes: ["druid"],
+  },
+  rayoffrost: {
+    id: "rayoffrost",
+    name: "Ray of Frost",
+    dice: "1d8",
+    ranged: true,
+    damageUsesAbility: false,
+    spell: true,
+    classes: ["wizard"],
+  },
+  mindsliver: {
+    id: "mindsliver",
+    name: "Mind Sliver",
+    dice: "1d6",
+    save: "int",
+    spell: true,
+    classes: ["wizard"],
+  },
+  chilltouch: {
+    id: "chilltouch",
+    name: "Chill Touch",
+    dice: "1d10",
+    legacyDice: "1d8",
+    damageUsesAbility: false,
+    spell: true,
+    classes: [],
   },
 };
 
@@ -689,11 +883,12 @@ function physicalWeaponsFor(character) {
 
 export function weaponsFor(character) {
   const options = physicalWeaponsFor(character);
+  const { cantrips: innateCantrips } = ancestryMagicFor(character);
   for (const weapon of attackCantrips) {
     if (!supportsAttackCantrip(weapon, character.edition)) continue;
     const learnedByClass = weapon.classes.includes(character.classId) &&
       (character.cantrips?.includes(weapon.name) || character.extraCantrip === weapon.name);
-    if (learnedByClass || initiateAttackSlotFor(character, weapon) || isElfAttackCantrip(character, weapon))
+    if (learnedByClass || innateCantrips.includes(weapon.name) || initiateAttackSlotFor(character, weapon) || isElfAttackCantrip(character, weapon))
       options.push(weapon.id);
   }
   return options;

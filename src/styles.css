@@ -359,7 +359,8 @@ textarea::placeholder {
   color: #8e877e;
 }
 .select-with-info,
-.choice-select {
+.choice-select,
+.spell-reference {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2810,7 +2811,7 @@ textarea {
     min-width: 0;
   }
 
-  .builder-sheet-sections .origin-feat-controls {
+  .builder-sheet-sections .feature-choice-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3058,9 +3059,18 @@ textarea {
     padding-block: 7px;
   }
 
-  .builder-sheet-sections .origin-feat-row {
+  .builder-sheet-sections .magic-source-row {
     flex-basis: 100%;
     grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  }
+
+  .spell-reference {
+    max-width: 100%;
+    padding-inline-start: 8px;
+    color: #333;
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
   }
 
   .builder-sheet-sections .spell-count-row {

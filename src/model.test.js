@@ -30,16 +30,23 @@ test('new characters default to Simplified and saved rules editions are retained
   }
 });
 
-test('fighter starting stats use a Crossbow and a one-handed setup still uses shield and dueling', () => {
+test('fighter starts with a Crossbow and Archery and can choose Dueling', () => {
   const fighter = build();
   const stats = calculate(fighter);
+  assert.equal(fighter.style, 'archery');
   assert.equal(stats.hp, 10);
   assert.equal(stats.ac, 13);
-  assert.equal(stats.attack, 2);
+  assert.equal(stats.attack, 4);
   assert.equal(stats.damage, '1d8');
-  const melee = calculate(build({ weapon: 'longsword', shield: true }));
+  const duelist = build({ weapon: 'longsword', shield: true, style: 'dueling' });
+  const melee = calculate(duelist);
   assert.equal(melee.ac, 15);
   assert.equal(melee.damage, '1d8 +2');
+  assert.equal(normaliseCharacter(duelist).style, 'dueling');
+  assert.equal(updateCharacter(duelist, { classId: 'fighter' }).style, 'dueling');
+  const ranger = updateCharacter(fighter, { classId: 'ranger' });
+  assert.equal(ranger.style, 'dueling');
+  assert.equal(updateCharacter(ranger, { classId: 'fighter' }).style, 'archery');
 });
 
 test('two-handed weapons disable shields and dueling; archery applies to ranged attacks', () => {
@@ -218,9 +225,12 @@ test('unlearned attack options reflect the active class, ancestry, feat, and rul
     humanOriginFeat: 'Magic Initiate (Cleric)',
   });
   const unlearned = character => attackOptionsFor(character).filter(({ disabled }) => disabled).map(({ id }) => id);
-  assert.deepEqual(unlearned(wizard), ['truestrike', 'tollthedead', 'shillelagh', 'firebolt']);
-  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: '5e' })), ['tollthedead', 'shillelagh', 'firebolt']);
-  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: 'simplified' })), ['truestrike', 'tollthedead', 'firebolt']);
+  const wizardAttacks = ['truestrike', 'tollthedead', 'firebolt', 'createbonfire', 'poisonspray', 'rayoffrost', 'mindsliver'];
+  const withDruidFeat = unlearned(wizard);
+  assert.equal(withDruidFeat.length, wizardAttacks.length + 2);
+  assert.deepEqual(new Set(withDruidFeat), new Set([...wizardAttacks, 'shillelagh', 'thornwhip']));
+  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: '5e' })), withDruidFeat.filter(id => id !== 'truestrike'));
+  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: 'simplified' })), wizardAttacks);
   assert.deepEqual(unlearned(build()), []);
 });
 
@@ -293,11 +303,39 @@ test('rogue dual blades add table damage', () => {
 test('Toll the Dead reports both damage dice and remains a save', () => {
   const cleric = build({ classId: 'cleric', extraCantrip: 'Toll the Dead', weapon: 'tollthedead', abilities: { wis: 3 } });
   const stats = calculate(cleric);
-  assert.equal(stats.weapon.save, true);
+  assert.equal(stats.save, 'WIS save');
   assert.equal(stats.damage, '1d8 or 1d12');
 
   const rogue = build({ classId: 'rogue', humanOriginFeat: 'Magic Initiate (Cleric)', humanInitiateCantrips: ['Toll the Dead'], weapon: 'tollthedead' });
   assert.equal(calculate(rogue).damage, '(1d8 or 1d12) +1d6');
+});
+
+test('added attack cantrips report damage and the save for the current rules', () => {
+  for (const [classId, weapon, cantrip, damage, save] of [
+    ['cleric', 'sacredflame', 'Sacred Flame', '1d8', 'DEX save'],
+    ['druid', 'createbonfire', 'Create Bonfire', '1d8', 'DEX save'],
+    ['druid', 'poisonspray', 'Poison Spray', '1d12', ''],
+    ['druid', 'thornwhip', 'Thorn Whip', '1d6', ''],
+    ['wizard', 'rayoffrost', 'Ray of Frost', '1d8', ''],
+    ['wizard', 'mindsliver', 'Mind Sliver', '1d6', 'INT save'],
+  ]) {
+    const learned = updateCharacter(build({ classId, abilities: { int: 2, wis: 3 } }), { extraCantrip: cantrip });
+    assert.equal(learned.weapon, weapon);
+    const stats = calculate(learned);
+    assert.equal(stats.damage, damage);
+    assert.equal(stats.save, save);
+  }
+
+  const druid = build({ classId: 'druid', edition: '5e', weapon: 'poisonspray', extraCantrip: 'Poison Spray' });
+  assert.equal(calculate(druid).save, 'CON save');
+  const fighter = build({
+    humanOriginFeat: 'Magic Initiate (Wizard)',
+    humanInitiateCastingAbility: 'int',
+    humanInitiateCantrips: ['Ray of Frost'],
+    abilities: { int: 3 },
+    weapon: 'rayoffrost',
+  });
+  assert.equal(calculate(fighter).attack, 5);
 });
 
 test('Monk unarmored defense and Martial Arts use the 2024 rules', () => {

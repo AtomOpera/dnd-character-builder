@@ -2,11 +2,11 @@ import { CLASSES, attackCantripsFor, cantripKey } from './data.js';
 
 // Keep the original table choices and a small set of utility alternatives.
 const EXTRA_CANTRIPS = {
-  bard: ['Light'],
-  cleric: ['Light'],
+  bard: ['Light', 'Prestidigitation', 'Blade Ward', 'Message'],
+  cleric: ['Light', 'Mending'],
   sorcerer: ['Mage Hand', 'Mending', 'Message', 'Minor Illusion'],
   warlock: ['Prestidigitation'],
-  wizard: ['Light', 'Prestidigitation'],
+  wizard: ['Light', 'Prestidigitation', 'Blade Ward', 'Friends', 'Shape Water'],
 };
 
 export function cantripsFor(character) {

@@ -19,10 +19,20 @@ export function summariseSheet(character, stats = calculate(character)) {
     { id: 'armor', text: `${name} (${formula})`, detail },
   ];
 
-  if (c.ancestry === 'elf') {
-    traits.push({ id: 'ancestry', text: 'Keen senses.' });
-  } else if (c.ancestry === 'other') {
+  if (c.ancestry === 'other') {
     traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.' });
+  } else if (stats.ancestry.traits) {
+    stats.ancestry.traits.forEach((trait, index) => traits.push({ id: `ancestry-${index}`, ...trait }));
+    if (stats.ancestryLineage) {
+      const { name, detail, info } = stats.ancestryLineage;
+      const casting = c.ancestryCastingAbility && `${c.ancestryCastingAbility.toUpperCase()} casting`;
+      traits.push({
+        id: 'ancestry-lineage',
+        text: name,
+        detail: [detail, casting].filter(Boolean).join(' · '),
+        ...(info && { info }),
+      });
+    }
   } else if (c.ancestry !== 'human') {
     traits.push({ id: 'ancestry', text: stats.ancestry.benefit });
   }
@@ -46,17 +56,21 @@ export function summariseSheet(character, stats = calculate(character)) {
   }
 
   const magic = new Map();
+  const ancestryCantrip = `${stats.ancestry.name} cantrip`;
+  const ancestrySpell = `${stats.ancestry.name} spell`;
   const addMagic = (name, kind) => {
     const text = cleanName(name);
     if (!text) return;
     const key = magicKey(text);
     const entry = magic.get(key) ?? { id: `magic-${key}`, text, kinds: new Set() };
-    if (kind !== 'elf') entry.text = text;
+    if (kind !== ancestryCantrip) entry.text = text;
     entry.kinds.add(kind);
     magic.set(key, entry);
   };
   stats.cantrips.forEach(name => addMagic(name, 'cantrip'));
-  if (c.ancestry === 'elf') addMagic(c.elfCantrip, 'elf');
+  if (c.ancestry === 'elf') addMagic(c.elfCantrip, ancestryCantrip);
+  stats.ancestryMagic.cantrips.forEach(name => addMagic(name, ancestryCantrip));
+  stats.ancestryMagic.spells.forEach(name => addMagic(name, ancestrySpell));
   c.spells.forEach(name => addMagic(name, 'spell'));
   for (const { feat, label, cantrips, spell, castingAbility, initiateLabel } of featSlots) {
     if (c[feat]) traits.push({
@@ -76,7 +90,7 @@ export function summariseSheet(character, stats = calculate(character)) {
     if (attack) {
       const sources = featSlots.map(({ initiateLabel }) => `${initiateLabel} cantrip`)
         .filter(label => attack.kinds.has(label));
-      if (attack.kinds.has('elf')) sources.unshift('Elf cantrip');
+      if (attack.kinds.has(ancestryCantrip)) sources.unshift(ancestryCantrip);
       if (sources.length) equipment[0].detail = sources.join(' · ');
     }
     magic.delete(magicKey(stats.weapon.name));
@@ -84,8 +98,9 @@ export function summariseSheet(character, stats = calculate(character)) {
 
   const spells = [...magic.values()].map(({ id, text, kinds }) => {
     const details = [];
-    if (kinds.has('elf')) details.push('Elf cantrip');
+    if (kinds.has(ancestryCantrip)) details.push(ancestryCantrip);
     else if (kinds.has('cantrip')) details.push('Cantrip');
+    if (kinds.has(ancestrySpell)) details.push(ancestrySpell);
     for (const { initiateLabel } of featSlots) {
       const cantrip = `${initiateLabel} cantrip`;
       const spell = `${initiateLabel} spell`;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ANCESTRIES, CLASSES, RULES_MODES, STYLES, WEAPONS, weaponsFor } from './data.js';
-import { DEFAULT_CHARACTER, normaliseCharacter, calculate, canShield, hasStyle } from './model.js';
+import { DEFAULT_CHARACTER, normaliseCharacter, updateCharacter, calculate, canShield, hasStyle } from './model.js';
 import { spellCountFor } from './spells.js';
 import { summariseSheet } from './sheet.js';
 
@@ -11,11 +11,62 @@ const itemsFor = (sections, id) => sections.find(section => section.id === id)?.
 const allItems = sections => sections.flatMap(section => section.items);
 const textFor = sections => allItems(sections).map(item => `${item.text} ${item.detail ?? ''}`).join('\n');
 
+test('the new PHB ancestries show their traits and save a valid lineage', () => {
+  for (const [ancestry, lineage, trait, expected] of [
+    ['aasimar', '', 'Healing Hands', 'Celestial Resistance'],
+    ['dragonborn', 'silver', 'Breath Weapon', 'cold resistance'],
+    ['gnome', 'rock', 'Gnomish Cunning', 'Rock Gnome'],
+    ['goliath', 'stone', 'Powerful Build', 'Stone’s Endurance'],
+    ['orc', '', 'Relentless Endurance', 'Adrenaline Rush'],
+    ['tiefling', 'abyssal', 'Darkvision', 'Poison resistance'],
+  ]) {
+    const character = build({ ancestry, ancestryLineage: lineage });
+    const saved = normaliseCharacter(JSON.parse(JSON.stringify(character)));
+    assert.equal(saved.ancestry, ancestry);
+    assert.equal(saved.ancestryLineage, lineage);
+    const text = textFor(summariseSheet(saved));
+    assert.ok(text.includes(trait));
+    assert.ok(text.includes(expected));
+  }
+
+  const dragonborn = build({ ancestry: 'dragonborn', ancestryLineage: 'abyssal' });
+  assert.equal(dragonborn.ancestryLineage, '');
+  assert.ok(calculate(dragonborn).missing.includes('Choose your draconic ancestry'));
+});
+
+test('ancestry magic stays separate from class spell slots and equipped attacks retain their source', () => {
+  const gnome = build({ ancestry: 'gnome', ancestryLineage: 'forest', ancestryCastingAbility: 'wis' });
+  assert.deepEqual(gnome.spellChecks, []);
+  assert.deepEqual(itemsFor(summariseSheet(gnome), 'magic').map(item => [item.text, item.detail]), [
+    ['Minor Illusion', 'Gnome cantrip'],
+    ['Speak with Animals', 'Gnome spell'],
+  ]);
+  const aasimar = build({ classId: 'cleric', ancestry: 'aasimar', cantrips: ['Light', 'Guidance'] });
+  const light = itemsFor(summariseSheet(aasimar), 'magic').filter(item => item.text === 'Light');
+  assert.deepEqual(light.map(item => item.detail), ['Aasimar cantrip']);
+
+  const tiefling = build({ ancestry: 'tiefling', ancestryCastingAbility: 'wis', abilities: { wis: 3 } });
+  const infernal = updateCharacter(tiefling, { ancestryLineage: 'infernal' });
+  assert.equal(infernal.weapon, 'firebolt');
+  assert.equal(calculate(infernal).attack, 5);
+  const summary = summariseSheet(infernal);
+  assert.equal(itemsFor(summary, 'equipment')[0].detail, 'Tiefling cantrip');
+  assert.ok(itemsFor(summary, 'magic').some(item => item.text === 'Thaumaturgy'));
+  const chthonic = updateCharacter(infernal, { ancestryLineage: 'chthonic' });
+  assert.equal(chthonic.weapon, 'chilltouch');
+  assert.equal(calculate(chthonic).damage, '1d10');
+  const orc = updateCharacter(chthonic, { ancestry: 'orc' });
+  assert.equal(orc.weapon, 'crossbow');
+  assert.equal(orc.ancestryCastingAbility, '');
+  assert.equal(orc.ancestryLineage, '');
+});
+
 test('elf cantrips appear once with their source, including class and attack overlaps', () => {
   const shared = summariseSheet(build({ ancestry: 'elf', classId: 'bard', elfCantrip: '  mAgE   hAnD  ' }));
   const cantrip = itemsFor(shared, 'magic').filter(item => key(item.text) === 'mage hand');
   assert.deepEqual(cantrip.map(item => [item.text, item.detail]), [['Mage Hand', 'Elf cantrip']]);
-  assert.match(textFor(shared), /Keen senses/);
+  const keenSenses = itemsFor(shared, 'traits').find(item => item.text === 'Keen Senses');
+  assert.match(keenSenses?.info ?? '', /Insight, Perception, or Survival/);
   assert.doesNotMatch(textFor(shared), /Extra cantrip/i);
 
   const attack = summariseSheet(build({ ancestry: 'elf', classId: 'wizard', weapon: 'firebolt', elfCantrip: '  FIRE BOLT ' }));

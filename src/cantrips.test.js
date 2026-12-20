@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, weaponsFor } from './data.js';
+import { CLASSES, INITIATE_CLASSES, weaponsFor } from './data.js';
 import { cantripsFor, cantripChoicesFor, defaultCantripsFor, elfCantripsFor, extraCantripChoicesFor, hasExtraCantripSlot } from './cantrips.js';
-import { DEFAULT_CHARACTER, normaliseCharacter, calculate } from './model.js';
+import { DEFAULT_CHARACTER, normaliseCharacter, calculate, initiateLists } from './model.js';
 import { summariseSheet } from './sheet.js';
 
 const build = patch => normaliseCharacter({ ...DEFAULT_CHARACTER, ...patch });
-const wizardAttacks = ['True Strike', 'Toll the Dead', 'Fire Bolt'];
+const wizardAttacks = ['True Strike', 'Toll the Dead', 'Fire Bolt', 'Create Bonfire', 'Poison Spray', 'Ray of Frost', 'Mind Sliver'];
+const wizardOptions = ['Blade Ward', 'Friends', 'Shape Water', ...wizardAttacks];
 
 test('old saves keep their cantrips and every class retains the table slot count', () => {
   for (const characterClass of CLASSES) {
@@ -43,11 +44,17 @@ test('invalid, duplicate and cross-class choices recover to distinct allowed can
 });
 
 test('cantrip menus include each class’s supported attack cantrips in the appropriate editions', () => {
-  const extras = { bard: ['Light'], cleric: ['Light'], sorcerer: ['Mage Hand', 'Mending', 'Message', 'Minor Illusion'], warlock: ['Prestidigitation'], wizard: ['Light', 'Prestidigitation'] };
+  const extras = {
+    bard: ['Light', 'Prestidigitation', 'Blade Ward', 'Message'],
+    cleric: ['Light', 'Mending'],
+    sorcerer: ['Mage Hand', 'Mending', 'Message', 'Minor Illusion'],
+    warlock: ['Prestidigitation'],
+    wizard: ['Light', 'Prestidigitation', 'Blade Ward', 'Friends', 'Shape Water'],
+  };
   const attacks = {
     bard: ['True Strike'],
-    cleric: ['Toll the Dead'],
-    druid: ['Shillelagh'],
+    cleric: ['Toll the Dead', 'Sacred Flame'],
+    druid: ['Shillelagh', 'Create Bonfire', 'Poison Spray', 'Thorn Whip'],
     sorcerer: ['True Strike', 'Fire Bolt', 'Shocking Grasp', 'Sorcerous Burst'],
     warlock: ['True Strike', 'Toll the Dead', 'Eldritch Blast'],
     wizard: wizardAttacks,
@@ -58,6 +65,9 @@ test('cantrip menus include each class’s supported attack cantrips in the appr
     const expected = [...new Set([...(characterClass.cantrips ?? []), ...extra, ...supportedAttacks])];
     const offered = cantripsFor({ classId: characterClass.id, edition });
     assert.deepEqual(offered, expected);
+  }
+  for (const [feat, classId] of INITIATE_CLASSES) for (const edition of ['5e', '5.5e', 'simplified']) {
+    assert.deepEqual(initiateLists({ edition }, feat).cantrips, cantripsFor({ classId, edition }));
   }
   assert.deepEqual(cantripsFor({ classId: '__proto__', edition: '5.5e' }), []);
 });
@@ -100,22 +110,22 @@ test('the smaller choices still merge shared elf cantrips on the sheet', () => {
   assert.equal(sections.find(section => section.id === 'equipment').items.filter(item => item.text === 'Fire Bolt').length, 1);
 });
 
-test('elf choices use the small wizard list and exclude selected class cantrips', () => {
+test('elf choices use the wizard list and exclude selected class cantrips', () => {
   const fighter = build({ ancestry: 'elf' });
-  assert.deepEqual(elfCantripsFor(fighter), ['Mage Hand', 'Minor Illusion', 'Light', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(elfCantripsFor(fighter), ['Mage Hand', 'Minor Illusion', 'Light', 'Prestidigitation', ...wizardOptions]);
   const wizard = build({ ancestry: 'elf', classId: 'wizard' });
-  assert.deepEqual(elfCantripsFor(wizard), ['Light', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(elfCantripsFor(wizard), ['Light', 'Prestidigitation', ...wizardOptions]);
   const cleric = build({ ancestry: 'elf', classId: 'cleric', cantrips: ['Guidance', 'Light'] });
-  assert.deepEqual(elfCantripsFor(cleric), ['Mage Hand', 'Minor Illusion', 'Prestidigitation', ...wizardAttacks]);
-  assert.deepEqual(elfCantripsFor({ ...wizard, cantrips: ['  mage   hand ', 'MINOR ILLUSION'] }), ['Light', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(elfCantripsFor(cleric), ['Mage Hand', 'Minor Illusion', 'Prestidigitation', ...wizardOptions]);
+  assert.deepEqual(elfCantripsFor({ ...wizard, cantrips: ['  mage   hand ', 'MINOR ILLUSION'] }), ['Light', 'Prestidigitation', ...wizardOptions]);
 });
 
 test('class choices exclude the selected elf cantrip and other class slots', () => {
   const elf = build({ ancestry: 'elf', classId: 'wizard', elfCantrip: ' light ' });
-  assert.deepEqual(cantripChoicesFor(elf, 0), ['Mage Hand', 'Prestidigitation', ...wizardAttacks]);
-  assert.deepEqual(cantripChoicesFor(elf, 1), ['Minor Illusion', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(cantripChoicesFor(elf, 0), ['Mage Hand', 'Prestidigitation', ...wizardOptions]);
+  assert.deepEqual(cantripChoicesFor(elf, 1), ['Minor Illusion', 'Prestidigitation', ...wizardOptions]);
   const otherAncestry = build({ ancestry: 'human', classId: 'wizard', elfCantrip: 'Light' });
-  assert.deepEqual(cantripChoicesFor(otherAncestry, 0), ['Mage Hand', 'Light', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(cantripChoicesFor(otherAncestry, 0), ['Mage Hand', 'Light', 'Prestidigitation', ...wizardOptions]);
 });
 
 test('an elf dropdown choice persists and completes the ancestry selection', () => {
@@ -167,10 +177,10 @@ test('extra cantrip choices use the same class list and exclude existing and elf
     assert.deepEqual(extraCantripChoicesFor(unselected), characterClass.id === 'sorcerer' ? [] : cantripsFor(unselected));
   }
   const wizard = build({ classId: 'wizard', weapon: 'dagger', ancestry: 'elf', elfCantrip: ' light ' });
-  assert.deepEqual(extraCantripChoicesFor(wizard), ['Prestidigitation', ...wizardAttacks]);
-  assert.deepEqual(extraCantripChoicesFor({ ...wizard, ancestry: 'human' }), ['Light', 'Prestidigitation', ...wizardAttacks]);
+  assert.deepEqual(extraCantripChoicesFor(wizard), ['Prestidigitation', ...wizardOptions]);
+  assert.deepEqual(extraCantripChoicesFor({ ...wizard, ancestry: 'human' }), ['Light', 'Prestidigitation', ...wizardOptions]);
   const druid = build({ classId: 'druid', weapon: 'dagger', extraCantrip: 'Message' });
-  assert.deepEqual(extraCantripChoicesFor(druid), ['Message', 'Shillelagh']);
+  assert.deepEqual(extraCantripChoicesFor(druid), ['Message', 'Shillelagh', 'Create Bonfire', 'Poison Spray', 'Thorn Whip']);
   assert.deepEqual(calculate(druid).cantrips, ['Guidance', 'Shape Water', 'Message']);
   assert.equal(build({ ...druid, extraCantrip: 'Fire Bolt' }).extraCantrip, '');
   assert.equal(build({ ...druid, extraCantrip: 'Shillelagh' }).extraCantrip, 'Shillelagh');
