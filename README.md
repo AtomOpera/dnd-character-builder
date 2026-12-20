@@ -41,8 +41,9 @@ The original pasted table is preserved in `SOURCE.txt`. The builder implements t
 - Only levels 1 and 2 are offered because later progression is not supplied.
 - Level 1 HP uses the class's listed starting die + CON. Level 2 adds an average hit-die gain (half the die + 1) + CON. Dwarves add 1 HP per level. Total HP is at least the character's level. The Tough origin feat adds 2 HP per level. This average-gain assumption is disclosed in the interface.
 - Druids use the same light armor as bards and warlocks: 12 + DEX. They can also equip a shield for +2 AC when using a one-handed weapon or spell attack.
-- Spell dropdown counts follow the requested simplified builder: six for wizard, two for warlock, and four for bard, cleric and druid. Each uses the existing small class list and excludes spells selected in another dropdown. Existing saved selections are retained; empty selectors can be cleared with “Choose a spell”.
-- The spell counter has independent, saved checkboxes: three for wizard and two for every other caster at level 1. Magic Initiate spell choices appear under “Spells from the origin feat”.
+- Spell dropdown counts follow the requested simplified builder: six for wizard, two for warlock, and four for bard, cleric and druid. Sorcerers can prepare two spells at level 1 and four at level 2. Each class has a compact spell list, with each selected spell appearing in only one dropdown.
+- The spell counter saves which slots are used. Warlocks have one slot at level 1 and two at level 2. Wizards and sorcerers have two at level 1 and three at level 2. Wizard Arcane Recovery restores one expended slot after a short rest. Bards, clerics, and druids have two slots. Magic Initiate spell choices appear under “Spells from the origin feat”.
+- Monk and Sorcerer class progression follows the 2024 rules in all builder modes. Monks add WIS to unarmored AC and use a d6 with unarmed strikes and Monk weapons. Sorcerers have four class cantrips at both levels and choose two Metamagic options at level 2. Focus Points and Sorcery Points are described in Traits & Features.
 - Simplified uses the builder’s 5.5e options and gives Humans the Human origin feat. The 5e and 5.5e modes also offer a regular Origin feat. Regular feat choices are saved when switching to Simplified and restored when switching back.
 - Paladin and ranger spell names are not supplied, so their magic appears as a feature rather than an invented spell list.
 - Attack proficiency is the table's fixed +2.
@@ -50,7 +51,7 @@ The original pasted table is preserved in `SOURCE.txt`. The builder implements t
 - A class with an unused cantrip choice gets one extra class cantrip slot. The extra choice stays visible and selected when switching attacks.
 - Rogue dual-wielding is combined into one attack and marked as using the bonus action. The source's +1d6 rogue damage is included in the summary.
 - Each Magic Initiate feat stores a choice of INT, WIS, or CHA. It defaults to the character's class casting ability if listed, and otherwise uses the feat's spell list to set the default.
-- Attack cantrips appear in **Weapon or attack** once selected in a class, Elf, or active Magic Initiate cantrip picker. They use the casting ability of their source. True Strike is available in 5.5e and Simplified. When an equipped cantrip stops being available, the builder equips the first physical weapon on the class list.
+- **Weapon or learned cantrip** shows attack cantrips your character can learn as disabled options labeled **Learn first**. Learning one from your class, Elf ancestry, or Magic Initiate equips it using the casting ability of its source. True Strike is available in 5.5e and Simplified. Crossbow is the starting attack for every class and the fallback when an equipped cantrip stops being available.
 
 Saved data stays in this browser's local storage under `character-forge-v1`. Export a JSON copy to keep a separate backup. Google Fonts provide DM Sans and Lora when online; system font fallbacks work offline.
 

@@ -152,12 +152,18 @@ export const ANCESTRIES = [
 ];
 
 export const RITUAL_SPELLS = ["Detect Magic", "Find Familiar"];
+export const METAMAGIC_OPTIONS = [
+  "Careful Spell", "Distant Spell", "Empowered Spell", "Extended Spell",
+  "Heightened Spell", "Quickened Spell", "Seeking Spell", "Subtle Spell",
+  "Transmuted Spell", "Twinned Spell",
+];
 
 export const ARMOR = {
-  barbarian: { name: "No armor", baseAc: 10, usesCon: true, detail: "Unarmored Defense" },
+  barbarian: { name: "No armor", baseAc: 10, bonusAbility: "con", detail: "Unarmored Defense" },
+  monk: { name: "No armor", baseAc: 10, bonusAbility: "wis", detail: "Unarmored Defense" },
   medium: { name: "Medium armor", baseAc: 13, dexCap: 2, detail: "e.g. chain shirt" },
   light: { name: "Light armor", baseAc: 12, detail: "e.g. studded leather" },
-  wizard: { name: "No armor", baseAc: 10 },
+  unarmored: { name: "No armor", baseAc: 10 },
   mageArmor: { name: "No armor", baseAc: 13, detail: "Mage Armor active" },
 };
 
@@ -191,6 +197,35 @@ export const CLASSES = [
         sheetText: false,
       },
       { level: 2, text: "Action Surge." },
+    ],
+  },
+  {
+    id: "monk",
+    name: "Monk",
+    group: "Martials",
+    icon: "wind",
+    hp: 8,
+    armor: "monk",
+    focus: "DEX · WIS",
+    description: "Fights with unarmed strikes and moves quickly in battle.",
+    features: [
+      {
+        level: 1,
+        text: "Martial Arts",
+        info: "Use a d6 and your choice of STR or DEX for unarmed strikes and Monk weapons. You can strike unarmed as a bonus action. These benefits require no armor or shield and apply while unarmed or wielding only Monk weapons.",
+      },
+      { level: 1, text: "Unarmored Defense. AC is 10 + DEX + WIS." },
+      {
+        level: 2,
+        text: "Monk’s Focus (2 points)",
+        info: "Regain both points after a short or long rest. Spend 1 point on Flurry of Blows to strike twice unarmed as a bonus action. Patient Defense lets you Disengage as a bonus action, or spend 1 point to also Dodge. Step of the Wind lets you Dash as a bonus action, or spend 1 point to also Disengage and double your jump distance that turn. Focus save DC is 10 + WIS.",
+      },
+      { level: 2, text: "Unarmored Movement. Gain 10 ft. of speed without armor or a shield." },
+      {
+        level: 2,
+        text: "Uncanny Metabolism",
+        info: "When you roll initiative, you can restore your spent Focus Points and heal 1d6 + Monk level HP. You can do this once per long rest.",
+      },
     ],
   },
   {
@@ -348,6 +383,42 @@ export const CLASSES = [
       "AC is 12 + DEX, with +2 when a shield is equipped.",
   },
   {
+    id: "sorcerer",
+    name: "Sorcerer",
+    group: "Casters",
+    icon: "sparkles",
+    hp: 6,
+    armor: "unarmored",
+    casting: "cha",
+    focus: "CHA",
+    description: "Casts spells through innate magic.",
+    cantrips: ["Light", "Prestidigitation", "Shocking Grasp", "Sorcerous Burst"],
+    extraCantripSlot: false,
+    spellCount: 2,
+    level2SpellCount: 4,
+    spellCounterCount: 2,
+    level2SpellCounterCount: 3,
+    spells: ["Burning Hands", "Charm Person", "Detect Magic", "Feather Fall", "Mage Armor", "Magic Missile", "Shield", "Thunderwave"],
+    features: [
+      {
+        level: 1,
+        text: "Innate Sorcery",
+        info: "Twice per long rest, use a bonus action to empower your Sorcerer spells for one minute. You have advantage on their attack rolls and gain +1 to their save DCs.",
+      },
+      {
+        level: 2,
+        text: "Font of Magic (2 Sorcery Points)",
+        info: "Recover spent points on a long rest. Expend a 1st-level slot to gain 1 point, or spend 2 points as a bonus action to create a 1st-level slot that expires on a long rest.",
+      },
+      {
+        level: 2,
+        text: "Metamagic",
+        metamagic: true,
+        info: "Learn two options. Spend Sorcery Points to modify a spell as you cast it. Apply one option per spell unless an option allows combining them.",
+      },
+    ],
+  },
+  {
     id: "warlock",
     name: "Warlock",
     group: "Casters",
@@ -360,7 +431,8 @@ export const CLASSES = [
     chooseCantrip: true,
     cantrips: ["Mage Hand", "Minor Illusion"],
     spellCount: 2,
-    spellCounterCount: 2,
+    spellCounterCount: 1,
+    level2SpellCounterCount: 2,
     spells: ["Armor of Agathys", "Detect Magic", "Hex", "Hellish Rebuke"],
     features: [
       { level: 1, text: "5.5e: Familiar+. 5e: no invocations." },
@@ -379,13 +451,14 @@ export const CLASSES = [
     group: "Casters",
     icon: "book",
     hp: 6,
-    armor: "wizard",
+    armor: "unarmored",
     casting: "int",
     focus: "INT",
     description: "Curiosity is its own kind of magic.",
     cantrips: ["Mage Hand", "Minor Illusion"],
     spellCount: 6,
-    spellCounterCount: 3,
+    spellCounterCount: 2,
+    level2SpellCounterCount: 3,
     spells: [
       "Detect Magic",
       "False Life",
@@ -395,6 +468,7 @@ export const CLASSES = [
       "Silent Image",
     ],
     features: [
+      { level: 1, text: "Arcane Recovery. Regain one expended spell slot after a short rest." },
       {
         level: 1,
         text: "False Life: 5.5e 2d4 + 4; 5e 1d4 + 4.",
@@ -462,25 +536,58 @@ export const WEAPONS = {
     melee: true,
     twoHanded: true,
   },
+  unarmedstrike: {
+    id: "unarmedstrike",
+    name: "Unarmed Strike",
+    ability: "str",
+    dice: "1d6",
+    melee: true,
+    monkWeapon: true,
+  },
   dagger: {
     id: "dagger",
     name: "Dagger",
     ability: "dex",
     dice: "1d4",
     melee: true,
+    monkWeapon: true,
+  },
+  spear: {
+    id: "spear",
+    name: "Spear",
+    ability: "str",
+    dice: "1d6",
+    melee: true,
+    monkWeapon: true,
+  },
+  quarterstaff: {
+    id: "quarterstaff",
+    name: "Quarterstaff",
+    ability: "str",
+    dice: "1d6",
+    melee: true,
+    monkWeapon: true,
+  },
+  shortsword: {
+    id: "shortsword",
+    name: "Shortsword",
+    ability: "dex",
+    dice: "1d6",
+    melee: true,
+    monkWeapon: true,
   },
   truestrike: {
     id: "truestrike",
     name: "True Strike",
     dice: "1d8",
     spell: true,
-    classes: ["bard", "warlock", "wizard"],
+    classes: ["bard", "sorcerer", "warlock", "wizard"],
     referenceEdition: "5.5e",
   },
   tollthedead: {
     id: "tollthedead",
     name: "Toll the Dead",
-    dice: "1d12",
+    dice: "1d8 or 1d12",
     save: true,
     spell: true,
     classes: ["cleric", "warlock", "wizard"],
@@ -497,6 +604,7 @@ export const WEAPONS = {
     id: "eldritchblast",
     name: "Eldritch Blast",
     dice: "1d10",
+    damageUsesAbility: false,
     spell: true,
     classes: ["warlock"],
   },
@@ -504,8 +612,29 @@ export const WEAPONS = {
     id: "firebolt",
     name: "Fire Bolt",
     dice: "1d10",
+    damageUsesAbility: false,
     spell: true,
-    classes: ["wizard"],
+    classes: ["sorcerer", "wizard"],
+  },
+  shockinggrasp: {
+    id: "shockinggrasp",
+    name: "Shocking Grasp",
+    dice: "1d8",
+    melee: true,
+    damageUsesAbility: false,
+    spell: true,
+    classes: ["sorcerer"],
+    info: "On a hit, the target can’t make opportunity attacks until its next turn starts.",
+  },
+  sorcerousburst: {
+    id: "sorcerousburst",
+    name: "Sorcerous Burst",
+    dice: "1d8",
+    ranged: true,
+    damageUsesAbility: false,
+    spell: true,
+    classes: ["sorcerer"],
+    info: "Choose acid, cold, fire, lightning, poison, psychic, or thunder damage. Each 8 lets you roll another d8, up to your CHA modifier in extra dice.",
   },
 };
 
@@ -547,11 +676,15 @@ export function isElfAttackCantrip(character, weapon) {
 
 function physicalWeaponsFor(character) {
   if (character.classId === "rogue")
-    return ["rapier", "crossbow", "dualblades"];
+    return ["crossbow", "rapier", "dualblades"];
+  if (character.classId === "monk")
+    return ["crossbow", ...Object.values(WEAPONS).filter((weapon) => weapon.monkWeapon).map(({ id }) => id)];
+  if (character.classId === "sorcerer")
+    return ["crossbow", "dagger", "spear"];
   const characterClass = CLASSES.find((c) => c.id === character.classId);
   if (characterClass.group === "Martials")
-    return ["longsword", "rapier", "trident", "longbow", "greatsword"];
-  return ["dagger", "crossbow"];
+    return ["crossbow", "longsword", "rapier", "trident", "longbow", "greatsword"];
+  return ["crossbow", "dagger"];
 }
 
 export function weaponsFor(character) {
@@ -564,4 +697,22 @@ export function weaponsFor(character) {
       options.push(weapon.id);
   }
   return options;
+}
+
+export function attackOptionsFor(character) {
+  const available = weaponsFor(character);
+  const cantripClasses = [
+    character.classId,
+    ...(character.ancestry === "elf" ? ["wizard"] : []),
+    ...originFeatSlotsFor(character).map(({ feat }) => INITIATE_CLASSES.get(character[feat])),
+  ];
+  const unlearned = attackCantrips.filter((weapon) =>
+    !available.includes(weapon.id) &&
+    supportsAttackCantrip(weapon, character.edition) &&
+    weapon.classes.some((classId) => cantripClasses.includes(classId)),
+  );
+  return [
+    ...available.map((id) => ({ id, disabled: false })),
+    ...unlearned.map(({ id }) => ({ id, disabled: true })),
+  ];
 }

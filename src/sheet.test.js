@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ANCESTRIES, CLASSES, RULES_MODES, STYLES, WEAPONS, weaponsFor } from './data.js';
 import { DEFAULT_CHARACTER, normaliseCharacter, calculate, canShield, hasStyle } from './model.js';
+import { spellCountFor } from './spells.js';
 import { summariseSheet } from './sheet.js';
 
 const build = patch => normaliseCharacter({ ...DEFAULT_CHARACTER, ...patch });
@@ -52,7 +53,8 @@ test('class check bonuses appear in the matching class’s traits in every rules
   };
   for (const { id: classId } of CLASSES) for (const edition of Object.keys(RULES_MODES)) {
     const traits = itemsFor(summariseSheet(build({ classId, edition })), 'traits');
-    const details = traits.filter(item => item.info).map(item => [item.text, item.info]);
+    const details = traits.filter(item => Object.values(bonuses).some(([name]) => name === item.text))
+      .map(item => [item.text, item.info]);
     assert.deepEqual(details, bonuses[classId] ? [bonuses[classId]] : []);
   }
 });
@@ -72,7 +74,8 @@ test('Attack & Equipment shows each class’s armor formula and example', () => 
     [['fighter', 'paladin', 'ranger', 'cleric'], 'Medium armor (13 + DEX, max +2 from DEX)', 'e.g. chain shirt'],
     [['rogue', 'bard', 'druid', 'warlock'], 'Light armor (12 + DEX)', 'e.g. studded leather'],
     [['barbarian'], 'No armor (10 + DEX + CON)', 'Unarmored Defense'],
-    [['wizard'], 'No armor (10 + DEX)', undefined],
+    [['monk'], 'No armor (10 + DEX + WIS)', 'Unarmored Defense'],
+    [['wizard', 'sorcerer'], 'No armor (10 + DEX)', undefined],
   ]) for (const classId of classes) {
     const equipment = itemsFor(summariseSheet(build({ classId })), 'equipment');
     assert.deepEqual(equipment.filter(item => item.id === 'armor'), [{ id: 'armor', text, detail }], classId);
@@ -118,11 +121,11 @@ test('summary generation keeps source rules and saved choices intact', () => {
   assert.ok(CLASSES.find(item => item.id === 'fighter').features.some(item => item.text.includes('or +1 AC')));
 });
 
-function* spellSelections(characterClass) {
+function* spellSelections(characterClass, level) {
   const spells = characterClass.spells ?? [];
   for (let mask = 0; mask < 2 ** spells.length; mask++) {
     const selected = spells.filter((_, index) => mask & (1 << index));
-    if (selected.length <= (characterClass.spellCount ?? 0)) yield selected;
+    if (selected.length <= spellCountFor(characterClass, level)) yield selected;
   }
 }
 
@@ -135,9 +138,9 @@ test('all supported sheet choices retain each ability once across ancestry, clas
     for (const weapon of weaponsFor(base))
     for (const style of hasStyle(base) ? STYLES.map(item => item.id) : [base.style])
     for (const shield of canShield({ ...base, weapon }) ? [false, true] : [false])
-    for (const mageArmor of characterClass.id === 'wizard' ? [false, true] : [false])
+    for (const mageArmor of characterClass.spells?.includes('Mage Armor') ? [false, true] : [false])
     for (const cantrip of characterClass.chooseCantrip ? characterClass.cantrips : [base.cantrip])
-    for (const spells of spellSelections(characterClass)) {
+    for (const spells of spellSelections(characterClass, level)) {
       // Free text has infinitely many values. Cover the distinct behaviours:
       // blank, unique, class overlap, attack overlap, case/spacing, and spell overlap.
       const elfChoices = ancestry.id === 'elf' ? new Set([
@@ -254,7 +257,7 @@ test('Magic Initiate True Strike appears once with its source when used as the a
   });
   assert.ok(itemsFor(summariseSheet(learned), 'magic').some(item => item.text === 'True Strike'));
 
-  const sections = summariseSheet(build({ ...learned, weapon: 'truestrike' }));
+  const sections = summariseSheet(build({ ...learned, weapon: 'truestrike', shield: true }));
   const strike = allItems(sections).filter(item => item.text.startsWith('True Strike'));
   assert.deepEqual(strike, [{ id: 'attack', text: 'True Strike · Shield', detail: 'Human Magic Initiate cantrip' }]);
 });

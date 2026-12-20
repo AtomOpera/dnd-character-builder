@@ -1,8 +1,13 @@
 import { CLASSES } from './data.js';
 
-export function normaliseSpellSelections(source, characterClass) {
+export function spellCountFor(characterClass, level) {
+  const { spellCount = 0, level2SpellCount = spellCount } = characterClass;
+  return level === 2 ? level2SpellCount : spellCount;
+}
+
+export function normaliseSpellSelections(source, characterClass, level) {
   const allowed = characterClass.spells ?? [];
-  const count = characterClass.spellCount ?? 0;
+  const count = spellCountFor(characterClass, level);
   const saved = Array.isArray(source.spellSelections)
     ? source.spellSelections
     : [...new Set(Array.isArray(source.spells) ? source.spells : [])]

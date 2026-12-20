@@ -12,13 +12,14 @@ import {
   ANCESTRIES,
   CLASSES,
   INITIATE_CASTING_ABILITIES,
+  METAMAGIC_OPTIONS,
   ORIGIN_FEATS,
   RITUAL_SPELLS,
   RULES_MODES,
   STYLES,
   WEAPONS,
+  attackOptionsFor,
   originFeatSlotsFor,
-  weaponsFor,
 } from "./data.js";
 import {
   initiateLists,
@@ -27,7 +28,9 @@ import {
   NOTES_MAX_LENGTH,
   signed,
   normaliseCharacter,
+  updateCharacter,
   calculate,
+  hasMetamagic,
   hasStyle,
   canShield,
 } from "./model.js";
@@ -57,6 +60,7 @@ const INITIATE_ABILITY_OPTIONS = ABILITIES.filter(({ id }) =>
   name,
   searchName: `Magic Initiate ${name} spellcasting ability`,
 }));
+const ATTACK_LABEL = "Weapon or learned cantrip";
 
 function SpellName({ name }) {
   return (
@@ -101,6 +105,9 @@ function Icon({ name = "sparkles", size = 22, ...props }) {
       <>
         <path d="M5 3c16 1 16 17 0 18L15 11ZM3 14 20 3m-5 0h5v5" />
       </>
+    ),
+    wind: (
+      <path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M5 16h5a3 3 0 1 1-3 3" />
     ),
     dagger: (
       <>
@@ -404,6 +411,7 @@ function ChoiceSelect({
     setOpen(true);
   };
   const choose = (option) => {
+    if (option.disabled) return;
     onChange(option.id);
     setOpen(false);
   };
@@ -452,8 +460,10 @@ function ChoiceSelect({
       id={`${listId}-${index}`}
       role="option"
       aria-selected={option.id === value}
+      aria-disabled={option.disabled || undefined}
       className={`choice-select-option ${activeIndex === index ? "active" : ""}`}
       onMouseEnter={() => {
+        if (option.disabled) return;
         setNavigationMode("pointer");
         setActiveIndex(index);
       }}
@@ -551,20 +561,21 @@ function ChoiceSelect({
 }
 
 function EquipmentControls({ character, stats, onUpdate }) {
-  const { ability, initiateAttack } = stats;
+  const { ability, characterClass, initiateAttack, weapon } = stats;
   return (
     <>
       <div className="equipment-grid">
         <div className="field-label compact-field">
-          <span>Weapon or attack</span>
+          <span>{ATTACK_LABEL}</span>
           <ChoiceSelect
-            label="Weapon or attack"
+            label={ATTACK_LABEL}
             value={character.weapon}
             onChange={(weapon) => onUpdate({ weapon })}
-            options={weaponsFor(character).map((key) => ({
-              id: key,
-              name: `${WEAPONS[key].name}${WEAPONS[key].twoHanded ? " (two-handed)" : ""}`,
-              searchName: WEAPONS[key].name,
+            options={attackOptionsFor(character).map(({ id, disabled }) => ({
+              id,
+              disabled,
+              name: `${WEAPONS[id].name}${WEAPONS[id].twoHanded ? " (two-handed)" : ""}${disabled ? " · Learn first" : ""}`,
+              searchName: WEAPONS[id].name,
             }))}
             showSelectedDetails={false}
             compact
@@ -622,7 +633,7 @@ function EquipmentControls({ character, stats, onUpdate }) {
             </span>
           </label>
         )}
-        {character.classId === "wizard" && (
+        {characterClass.spells?.includes("Mage Armor") && (
           <label className="toggle-label">
             <input
               type="checkbox"
@@ -642,11 +653,10 @@ function EquipmentControls({ character, stats, onUpdate }) {
           Both attacks are combined into 2d6 + DEX. This uses your bonus action.
         </p>
       )}
-      {character.weapon === "tollthedead" && (
+      {weapon.info && (
         <p className="inline-note">
           <Icon name="info" size={16} />
-          The table offers 1d8 / 1d12. This summary shows the 1d12 option; the
-          target makes a WIS save.
+          {weapon.info}
         </p>
       )}
       {initiateAttack && (
@@ -901,7 +911,7 @@ function SheetSections({ character, stats, onUpdate }) {
             .map((item) => (
               <li key={item.id}>
                 <SpellName name={item.text} />
-                {item.detail && (
+                {item.detail && (!onUpdate || item.id !== "metamagic") && (
                   <span className="sheet-item-detail"> · {item.detail}</span>
                 )}
                 {item.info && (
@@ -919,6 +929,32 @@ function SheetSections({ character, stats, onUpdate }) {
             ))}
         </ul>
       )}
+      {onUpdate &&
+        section.id === "traits" &&
+        hasMetamagic(character) &&
+        character.metamagic.map((value, index) => (
+          <div className="field-label compact-field" key={index}>
+            <span>Metamagic {index + 1}</span>
+            <ChoiceSelect
+              label={`Metamagic ${index + 1}`}
+              value={value}
+              onChange={(name) =>
+                onUpdate({
+                  metamagic: character.metamagic.map((pick, slot) =>
+                    slot === index ? name : pick,
+                  ),
+                })
+              }
+              options={[
+                { id: "", name: "Choose Metamagic" },
+                ...METAMAGIC_OPTIONS.filter((name) => name !== character.metamagic[1 - index])
+                  .map((name) => ({ id: name, name })),
+              ]}
+              showSelectedDetails={false}
+              compact
+            />
+          </div>
+        ))}
       {onUpdate &&
         section.id === "traits" &&
         featSlots.map(
@@ -1131,7 +1167,7 @@ function App() {
   const stats = calculate(character);
   const { characterClass: currentClass, rules } = stats;
   const update = (patch) =>
-    setCharacter((previous) => normaliseCharacter({ ...previous, ...patch }));
+    setCharacter((previous) => updateCharacter(previous, patch));
 
   useEffect(() => {
     try {
@@ -1156,7 +1192,7 @@ function App() {
       spells: [],
       spellSelections: [],
       spellChecks: [],
-      weapon: weaponsFor({ classId })[nextClass.group === "Casters" ? 1 : 0],
+      weapon: DEFAULT_CHARACTER.weapon,
       shield: false,
       cantrips: defaultCantripsFor(nextClass),
       cantrip: nextClass.cantrips?.[0] || "",
@@ -1769,13 +1805,6 @@ function App() {
                   <Icon name="info" size={16} />
                   Both attacks are combined into 2d6 + DEX. This uses your bonus
                   action.
-                </p>
-              )}
-              {character.weapon === "tollthedead" && (
-                <p className="inline-note">
-                  <Icon name="info" size={16} />
-                  The table offers 1d8 / 1d12. This summary shows the 1d12
-                  option; the target makes a WIS save.
                 </p>
               )}
               {["firebolt", "eldritchblast", "truestrike"].includes(

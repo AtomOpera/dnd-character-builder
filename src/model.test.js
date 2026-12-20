@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, WEAPONS, attackCantripsFor, weaponsFor } from './data.js';
-import { DEFAULT_CHARACTER, normaliseCharacter, calculate } from './model.js';
+import { CLASSES, WEAPONS, attackCantripsFor, attackOptionsFor, weaponsFor } from './data.js';
+import { cantripsFor } from './cantrips.js';
+import { DEFAULT_CHARACTER, normaliseCharacter, updateCharacter, calculate } from './model.js';
 
 const build = patch => normaliseCharacter({ ...DEFAULT_CHARACTER, ...patch });
 
-test('every class starts with six zero modifiers and saved allocations are preserved', () => {
+test('every class starts with six zero modifiers and a Crossbow, and retains saved allocations', () => {
   const abilities = { str: 0, dex: 3, con: 3, int: 0, wis: 1, cha: -1 };
   for (const { id: classId } of CLASSES) {
     const fresh = normaliseCharacter({ classId });
+    assert.equal(fresh.weapon, 'crossbow');
+    assert.ok(weaponsFor(fresh).includes('crossbow'));
     assert.deepEqual(fresh.abilities, { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 });
     assert.equal(calculate(fresh).total, 0);
     const saved = normaliseCharacter({ ...fresh, abilities });
@@ -23,16 +26,20 @@ test('new characters default to Simplified and saved rules editions are retained
   for (const edition of ['5e', '5.5e', 'simplified']) {
     const saved = normaliseCharacter({ classId: 'wizard', edition, extraCantrip: 'True Strike', weapon: 'truestrike' });
     assert.equal(saved.edition, edition);
-    assert.equal(saved.weapon, edition === '5e' ? 'dagger' : 'truestrike');
+    assert.equal(saved.weapon, edition === '5e' ? 'crossbow' : 'truestrike');
   }
 });
 
-test('fighter starting stats include shield and one-handed style', () => {
-  const stats = calculate(build());
+test('fighter starting stats use a Crossbow and a one-handed setup still uses shield and dueling', () => {
+  const fighter = build();
+  const stats = calculate(fighter);
   assert.equal(stats.hp, 10);
-  assert.equal(stats.ac, 15);
+  assert.equal(stats.ac, 13);
   assert.equal(stats.attack, 2);
-  assert.equal(stats.damage, '1d8 +2');
+  assert.equal(stats.damage, '1d8');
+  const melee = calculate(build({ weapon: 'longsword', shield: true }));
+  assert.equal(melee.ac, 15);
+  assert.equal(melee.damage, '1d8 +2');
 });
 
 test('two-handed weapons disable shields and dueling; archery applies to ranged attacks', () => {
@@ -81,9 +88,9 @@ test('class and edition changes remove incompatible weapons and spells', () => {
   const wizard = build({ classId: 'wizard', extraCantrip: 'True Strike', weapon: 'truestrike', spells: ['Shield', 'Hex', 'Shield'] });
   assert.deepEqual(wizard.spells, ['Shield']);
   assert.equal(wizard.shield, false);
-  assert.equal(build({ ...wizard, edition: '5e' }).weapon, 'dagger');
+  assert.equal(build({ ...wizard, edition: '5e' }).weapon, 'crossbow');
   const fighter = normaliseCharacter({ ...wizard, classId: 'fighter' });
-  assert.equal(fighter.weapon, 'longsword');
+  assert.equal(fighter.weapon, 'crossbow');
   assert.deepEqual(fighter.spells, []);
 });
 
@@ -117,19 +124,19 @@ test('learning True Strike through Magic Initiate (Wizard) unlocks the attack', 
 
     for (const update of [{ [feat]: 'Alert' }, { [cantrips]: ['Light', 'Mage Hand'] }, { edition: '5e' }]) {
       const changed = build({ ...saved, ...update });
-      assert.equal(changed.weapon, 'longsword');
+      assert.equal(changed.weapon, 'crossbow');
       assert.equal(weaponsFor(changed).includes('truestrike'), false);
     }
     const inactive = build({ ...saved, ...(
       feat === 'originFeat' ? { edition: 'simplified' } : { ancestry: 'dwarf' }
     ) });
-    assert.equal(inactive.weapon, 'longsword');
+    assert.equal(inactive.weapon, 'crossbow');
   }
 
   const bard = build({ classId: 'bard', edition: '5.5e', cantrips: ['True Strike'], weapon: 'truestrike', abilities: { int: 1, cha: 3 } });
   assert.equal(calculate(bard).ability, 'cha');
   const clericInitiate = build({ edition: '5.5e', originFeat: 'Magic Initiate (Cleric)', initiateCantrips: ['True Strike'], weapon: 'truestrike' });
-  assert.equal(clericInitiate.weapon, 'longsword');
+  assert.equal(clericInitiate.weapon, 'crossbow');
 });
 
 test('Magic Initiate feats save their own casting ability and True Strike uses its source', () => {
@@ -162,13 +169,59 @@ test('Magic Initiate feats save their own casting ability and True Strike uses i
 
   const removed = build({ ...saved, humanOriginFeat: 'Alert' });
   assert.equal(removed.humanInitiateCastingAbility, '');
-  assert.equal(removed.weapon, 'dagger');
+  assert.equal(removed.weapon, 'crossbow');
   assert.equal(calculate(build({ ...saved, humanOriginFeat: 'Alert', cantrips: ['True Strike'] })).ability, 'cha');
 
   const dwarf = build({ ...saved, ancestry: 'dwarf' });
   assert.equal(dwarf.humanInitiateCastingAbility, 'wis');
-  assert.equal(dwarf.weapon, 'dagger');
+  assert.equal(dwarf.weapon, 'crossbow');
   assert.equal(calculate(build({ ...dwarf, ancestry: 'human', weapon: 'truestrike' })).ability, 'wis');
+});
+
+test('learning an attack cantrip equips it and removing it falls back to Crossbow', () => {
+  for (const { setup, learned, removed, weapon } of [
+    { setup: { classId: 'wizard' }, learned: { cantrips: ['Fire Bolt', 'Mage Hand'] }, removed: { cantrips: ['Light', 'Mage Hand'] }, weapon: 'firebolt' },
+    { setup: { classId: 'druid' }, learned: { extraCantrip: 'Shillelagh' }, removed: { extraCantrip: '' }, weapon: 'shillelagh' },
+    { setup: { ancestry: 'elf' }, learned: { elfCantrip: 'True Strike' }, removed: { elfCantrip: 'Light' }, weapon: 'truestrike' },
+    { setup: { humanOriginFeat: 'Magic Initiate (Wizard)' }, learned: { humanInitiateCantrips: ['Fire Bolt'] }, removed: { humanInitiateCantrips: [''] }, weapon: 'firebolt' },
+    { setup: { edition: '5.5e', originFeat: 'Magic Initiate (Cleric)' }, learned: { initiateCantrips: ['Toll the Dead'] }, removed: { initiateCantrips: ['Guidance'] }, weapon: 'tollthedead' },
+  ]) {
+    const fresh = build(setup);
+    assert.deepEqual(attackOptionsFor(fresh).find(({ id }) => id === weapon), { id: weapon, disabled: true });
+    const equipped = updateCharacter(fresh, learned);
+    assert.equal(equipped.weapon, weapon);
+    assert.ok(weaponsFor(equipped).includes(weapon));
+    assert.deepEqual(attackOptionsFor(equipped).find(({ id }) => id === weapon), { id: weapon, disabled: false });
+    assert.equal(normaliseCharacter(equipped).weapon, weapon);
+    const overridden = updateCharacter(equipped, { weapon: 'crossbow' });
+    assert.equal(updateCharacter(overridden, learned).weapon, 'crossbow');
+    assert.equal(normaliseCharacter(overridden).weapon, 'crossbow');
+
+    const reverted = updateCharacter(equipped, removed);
+    assert.equal(reverted.weapon, 'crossbow');
+    assert.equal(weaponsFor(reverted).includes(weapon), false);
+    assert.deepEqual(attackOptionsFor(reverted).find(({ id }) => id === weapon), { id: weapon, disabled: true });
+  }
+
+  const wizard = build({ classId: 'wizard', cantrips: ['True Strike', 'Mage Hand'], weapon: 'truestrike' });
+  const swapped = updateCharacter(wizard, { cantrips: ['Fire Bolt', 'Mage Hand'] });
+  assert.equal(swapped.weapon, 'firebolt');
+  assert.equal(updateCharacter(swapped, { extraCantrip: 'Light' }).weapon, 'firebolt');
+});
+
+test('unlearned attack options reflect the active class, ancestry, feat, and rules mode without duplicates', () => {
+  const wizard = build({
+    classId: 'wizard',
+    ancestry: 'elf',
+    edition: '5.5e',
+    originFeat: 'Magic Initiate (Druid)',
+    humanOriginFeat: 'Magic Initiate (Cleric)',
+  });
+  const unlearned = character => attackOptionsFor(character).filter(({ disabled }) => disabled).map(({ id }) => id);
+  assert.deepEqual(unlearned(wizard), ['truestrike', 'tollthedead', 'shillelagh', 'firebolt']);
+  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: '5e' })), ['tollthedead', 'shillelagh', 'firebolt']);
+  assert.deepEqual(unlearned(updateCharacter(wizard, { edition: 'simplified' })), ['truestrike', 'tollthedead', 'firebolt']);
+  assert.deepEqual(unlearned(build()), []);
 });
 
 test('feat and Elf attack cantrips unlock when learned, including for martial classes', () => {
@@ -214,7 +267,7 @@ test('druids share bard and warlock light armor and can add a shield', () => {
 test('saved druid armor bases do not affect AC or character readiness', () => {
   for (const druidArmor of ['', 12, 30]) {
     const abilities = { dex: 2, con: 1, wis: 3 };
-    const druid = build({ classId: 'druid', extraCantrip: 'Shillelagh', weapon: 'shillelagh', name: 'Willow', abilities, druidArmor, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'] });
+    const druid = build({ classId: 'druid', extraCantrip: 'Shillelagh', weapon: 'shillelagh', shield: true, name: 'Willow', abilities, druidArmor, spells: ['Entangle', 'Goodberry', 'Detect Magic', 'Healing Word'] });
     const stats = calculate(druid);
     assert.equal(stats.ac, 16);
     assert.deepEqual(stats.missing, []);
@@ -235,6 +288,54 @@ test('rogue dual blades add table damage', () => {
   const stats = calculate(rogue);
   assert.equal(rogue.shield, false);
   assert.equal(stats.damage, '2d6 +2 +1d6');
+});
+
+test('Toll the Dead reports both damage dice and remains a save', () => {
+  const cleric = build({ classId: 'cleric', extraCantrip: 'Toll the Dead', weapon: 'tollthedead', abilities: { wis: 3 } });
+  const stats = calculate(cleric);
+  assert.equal(stats.weapon.save, true);
+  assert.equal(stats.damage, '1d8 or 1d12');
+
+  const rogue = build({ classId: 'rogue', humanOriginFeat: 'Magic Initiate (Cleric)', humanInitiateCantrips: ['Toll the Dead'], weapon: 'tollthedead' });
+  assert.equal(calculate(rogue).damage, '(1d8 or 1d12) +1d6');
+});
+
+test('Monk unarmored defense and Martial Arts use the 2024 rules', () => {
+  const monk = build({ classId: 'monk', abilities: { dex: 3, wis: 2, con: 1 }, shield: true });
+  assert.equal(monk.weapon, 'crossbow');
+  assert.equal(monk.shield, false);
+  assert.equal(calculate(monk).ac, 15);
+  assert.equal(calculate(monk).hp, 9);
+  assert.equal(calculate(monk).damage, '1d8 +3');
+  assert.ok(!weaponsFor(monk).includes('greatsword'));
+  for (const weapon of ['unarmedstrike', 'dagger', 'spear', 'quarterstaff', 'shortsword']) {
+    const armed = build({ ...monk, weapon });
+    assert.equal(armed.weapon, weapon);
+    assert.equal(calculate(armed).ability, 'dex');
+    assert.equal(calculate(armed).damage, '1d6 +3');
+  }
+  const strongMonk = build({ ...monk, weapon: 'unarmedstrike', abilities: { str: 3, dex: 1 } });
+  assert.equal(calculate(strongMonk).ability, 'str');
+  const levelTwo = calculate(build({ ...monk, level: 2 }));
+  assert.equal(levelTwo.hp, 15);
+  assert.equal(levelTwo.features.length, 5);
+  assert.equal(calculate(monk).features.length, 2);
+});
+
+test('Sorcerer cantrip attacks cast with Charisma and Mage Armor uses Dexterity', () => {
+  const sorcerer = build({ classId: 'sorcerer', abilities: { int: 1, cha: 3, dex: 2 }, mageArmor: true });
+  assert.equal(calculate(sorcerer).ac, 15);
+  assert.equal(sorcerer.cantrips.length, 4);
+  for (const [weapon, damage] of [['sorcerousburst', '1d8'], ['shockinggrasp', '1d8']]) {
+    const stats = calculate(build({ ...sorcerer, weapon }));
+    assert.equal(stats.weapon.id, weapon);
+    assert.equal(stats.attack, 5);
+    assert.equal(stats.damage, damage);
+  }
+  const learned = updateCharacter(sorcerer, { cantrips: ['Fire Bolt', ...sorcerer.cantrips.slice(1)] });
+  assert.equal(learned.weapon, 'firebolt');
+  assert.equal(calculate(learned).attack, 5);
+  assert.equal(calculate(learned).damage, '1d10');
 });
 
 test('persisted state handles corrupt values and spell limits safely', () => {
@@ -266,11 +367,15 @@ test('all offered attacks calculate and class cantrips must be learned in each r
       assert.ok(!stats.damage.includes('NaN'));
     }
     for (const { id: weapon, name } of attackCantripsFor(character)) {
-      assert.equal(weaponsFor(character).includes(weapon), false);
-      assert.equal(build({ ...character, weapon }).weapon, character.weapon);
+      const base = build({
+        ...character,
+        cantrips: cantripsFor(character).filter(cantrip => cantrip !== name).slice(0, character.cantrips.length),
+      });
+      assert.equal(weaponsFor(base).includes(weapon), false);
+      assert.equal(build({ ...base, weapon }).weapon, base.weapon);
       for (const learned of [
-        build({ ...character, cantrips: [name, ...character.cantrips] }),
-        build({ ...character, extraCantrip: name }),
+        build({ ...base, cantrips: [name, ...base.cantrips] }),
+        ...(characterClass.extraCantripSlot === false ? [] : [build({ ...base, extraCantrip: name })]),
       ]) {
         assert.ok(weaponsFor(learned).includes(weapon));
         const equipped = build({ ...learned, weapon });
@@ -279,8 +384,8 @@ test('all offered attacks calculate and class cantrips must be learned in each r
         assert.ok(Number.isFinite(calculate(equipped).attack));
         const reloaded = normaliseCharacter(JSON.parse(JSON.stringify(equipped)));
         assert.equal(reloaded.weapon, weapon);
-        const removed = build({ ...equipped, cantrips: character.cantrips, extraCantrip: '' });
-        assert.equal(removed.weapon, character.weapon);
+        const removed = build({ ...equipped, cantrips: base.cantrips, extraCantrip: '' });
+        assert.equal(removed.weapon, base.weapon);
         assert.equal(weaponsFor(removed).includes(weapon), false);
       }
     }

@@ -8,7 +8,7 @@ import { summariseSheet } from './sheet.js';
 const build = patch => normaliseCharacter(patch);
 
 test('each class has the requested number of spell selectors', () => {
-  const counts = { wizard: 6, warlock: 2, bard: 4, cleric: 4, druid: 4 };
+  const counts = { wizard: 6, warlock: 2, bard: 4, cleric: 4, druid: 4, sorcerer: 2 };
   for (const characterClass of CLASSES) {
     const character = build({ classId: characterClass.id });
     assert.equal(character.spellSelections.length, counts[characterClass.id] ?? 0);
@@ -55,19 +55,44 @@ test('selector choices retain spell effects, readiness, and shared Mage Armor be
   assert.equal(summariseSheet(cleric).find(section => section.id === 'magic').items.find(item => item.text === 'Healing Word').detail, '2d4 + WIS');
 });
 
-test('level-one spell counters have three wizard boxes and two for other casters', () => {
-  const counts = { wizard: 3, warlock: 2, bard: 2, cleric: 2, druid: 2 };
-  for (const characterClass of CLASSES) {
-    const character = build({ classId: characterClass.id, level: 1 });
-    assert.deepEqual(character.spellChecks, Array(counts[characterClass.id] ?? 0).fill(false));
+test('spell counters follow the class and level', () => {
+  const counts = { wizard: [2, 3], warlock: [1, 2], bard: [2, 2], cleric: [2, 2], druid: [2, 2], sorcerer: [2, 3] };
+  for (const characterClass of CLASSES) for (const level of [1, 2]) {
+    const character = build({ classId: characterClass.id, level });
+    assert.deepEqual(character.spellChecks, Array(counts[characterClass.id]?.[level - 1] ?? 0).fill(false));
   }
   assert.equal(build({ classId: 'wizard' }).spellSelections.length, 6);
   assert.equal(build({ classId: 'cleric' }).spellSelections.length, 4);
 });
 
+test('Sorcerer spell selections expand at level 2 and Metamagic saves two distinct choices', () => {
+  const levelOne = build({ classId: 'sorcerer', spells: ['Burning Hands', 'Shield'], extraCantrip: 'Fire Bolt' });
+  assert.equal(levelOne.extraCantrip, '');
+  assert.deepEqual(levelOne.spellSelections, ['Burning Hands', 'Shield']);
+  const levelTwo = build({ ...levelOne, level: 2 });
+  assert.deepEqual(levelTwo.spellSelections, ['Burning Hands', 'Shield', '', '']);
+  assert.ok(calculate(levelTwo).missing.includes('Choose 2 more spells'));
+  assert.ok(calculate(levelTwo).missing.includes('Choose two Metamagic options'));
+  const duplicate = build({ ...levelTwo, metamagic: ['Subtle Spell', 'Subtle Spell'] });
+  assert.deepEqual(duplicate.metamagic, ['Subtle Spell', '']);
+  const selected = build({
+    ...levelTwo,
+    spellSelections: ['Burning Hands', 'Shield', 'Mage Armor', 'Magic Missile'],
+    metamagic: ['Subtle Spell', 'Quickened Spell'],
+  });
+  const saved = build(JSON.parse(JSON.stringify(selected)));
+  assert.deepEqual(saved, selected);
+  const traits = summariseSheet(saved).find(section => section.id === 'traits').items;
+  assert.ok(traits.some(item => item.text === 'Innate Sorcery'));
+  assert.ok(traits.some(item => item.text.startsWith('Font of Magic')));
+  assert.equal(traits.find(item => item.text === 'Metamagic').detail, 'Subtle Spell · Quickened Spell');
+  assert.equal(build({ ...saved, level: 1 }).spellSelections.length, 2);
+});
+
 test('checked spell boxes persist in position separately from selected spells and stats', () => {
   const wizard = build({
     classId: 'wizard',
+    level: 2,
     spells: ['Detect Magic', 'False Life', 'Find Familiar', 'Mage Armor', 'Shield', 'Silent Image'],
     spellChecks: [true, false, true],
   });
@@ -82,11 +107,19 @@ test('checked spell boxes persist in position separately from selected spells an
 
 test('spell counter saves reject invalid checks and trim excess boxes', () => {
   for (const spellChecks of [null, 'true', 1, { 0: true }]) {
-    assert.deepEqual(build({ classId: 'wizard', spellChecks }).spellChecks, [false, false, false]);
+    assert.deepEqual(build({ classId: 'wizard', spellChecks }).spellChecks, [false, false]);
   }
-  assert.deepEqual(build({ classId: 'wizard', spellChecks: [true, false, 'true', true] }).spellChecks, [true, false, false]);
+  assert.deepEqual(build({ classId: 'wizard', spellChecks: [true, 'true', true] }).spellChecks, [true, false]);
+  assert.deepEqual(build({ classId: 'warlock', spellChecks: [true, true] }).spellChecks, [true]);
   assert.deepEqual(build({ classId: 'cleric', spellChecks: [false, true, true] }).spellChecks, [false, true]);
   assert.deepEqual(build({ classId: 'fighter', spellChecks: [true, true] }).spellChecks, []);
+});
+
+test('Wizard Arcane Recovery appears under Traits & Features at both levels', () => {
+  for (const level of [1, 2]) {
+    const traits = summariseSheet(build({ classId: 'wizard', level })).find(section => section.id === 'traits');
+    assert.ok(traits.items.some(({ text }) => text === 'Arcane Recovery. Regain one expended spell slot after a short rest.'));
+  }
 });
 
 test('saved Magic Initiate spells remain selected without adding class spell slots', () => {

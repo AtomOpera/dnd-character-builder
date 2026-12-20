@@ -707,6 +707,12 @@ textarea::placeholder {
   background: #fbf3ef;
   color: var(--wine);
 }
+.choice-select-option[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.choice-select-option[aria-disabled="true"]:not(.active) .choice-option-copy > strong {
+  color: #666;
+}
 .choice-option-meta {
   display: flex;
   flex-wrap: wrap;

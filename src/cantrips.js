@@ -4,6 +4,7 @@ import { CLASSES, attackCantripsFor, cantripKey } from './data.js';
 const EXTRA_CANTRIPS = {
   bard: ['Light'],
   cleric: ['Light'],
+  sorcerer: ['Mage Hand', 'Mending', 'Message', 'Minor Illusion'],
   warlock: ['Prestidigitation'],
   wizard: ['Light', 'Prestidigitation'],
 };
@@ -14,7 +15,7 @@ export function cantripsFor(character) {
   const extra = character.classId === 'druid' && character.edition !== '5e'
     ? ['Message']
     : EXTRA_CANTRIPS[character.classId] ?? [];
-  return [...characterClass.cantrips, ...extra, ...attackCantripsFor(character).map(({ name }) => name)];
+  return [...new Set([...characterClass.cantrips, ...extra, ...attackCantripsFor(character).map(({ name }) => name)])];
 }
 
 export function hasExtraCantripSlot(character) {
@@ -22,6 +23,8 @@ export function hasExtraCantripSlot(character) {
 }
 
 export function extraCantripChoicesFor(character) {
+  const characterClass = CLASSES.find(item => item.id === character.classId);
+  if (characterClass?.extraCantripSlot === false) return [];
   const cantrips = cantripsFor(character);
   if (!cantrips.length) return [];
   const used = new Set((character.cantrips ?? []).map(cantripKey));

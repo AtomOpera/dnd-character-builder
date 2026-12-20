@@ -8,10 +8,14 @@ export function summariseSheet(character, stats = calculate(character)) {
   const c = character;
   const featSlots = originFeatSlotsFor(c);
   const traits = [];
-  const { name, baseAc, dexCap, usesCon, detail } = stats.armor;
-  const formula = `${baseAc} + DEX${usesCon ? ' + CON' : ''}${dexCap === undefined ? '' : `, max +${dexCap} from DEX`}`;
+  const { name, baseAc, dexCap, bonusAbility, detail } = stats.armor;
+  const formula = `${baseAc} + DEX${bonusAbility ? ` + ${bonusAbility.toUpperCase()}` : ''}${dexCap === undefined ? '' : `, max +${dexCap} from DEX`}`;
   const equipment = [
-    { id: 'attack', text: `${stats.weapon.name}${c.shield && canShield(c) ? ' · Shield' : ''}` },
+    {
+      id: 'attack',
+      text: `${stats.weapon.name}${c.shield && canShield(c) ? ' · Shield' : ''}`,
+      ...(stats.weapon.info && { info: stats.weapon.info }),
+    },
     { id: 'armor', text: `${name} (${formula})`, detail },
   ];
 
@@ -27,10 +31,12 @@ export function summariseSheet(character, stats = calculate(character)) {
     // The chosen style and selected spell carry the more useful version of
     // these rules elsewhere on the sheet.
     if (feature.sheetText === false || feature.spell) return;
+    const choices = feature.metamagic ? c.metamagic.filter(Boolean).join(' · ') : '';
     traits.push({
-      id: `class-${index}`,
+      id: feature.metamagic ? 'metamagic' : `class-${index}`,
       text: feature.sheetText ?? feature.text,
       ...(feature.info && { info: feature.info }),
+      ...(choices && { detail: choices }),
     });
   });
 

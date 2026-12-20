@@ -43,18 +43,19 @@ test('invalid, duplicate and cross-class choices recover to distinct allowed can
 });
 
 test('cantrip menus include each class’s supported attack cantrips in the appropriate editions', () => {
-  const extras = { bard: ['Light'], cleric: ['Light'], warlock: ['Prestidigitation'], wizard: ['Light', 'Prestidigitation'] };
+  const extras = { bard: ['Light'], cleric: ['Light'], sorcerer: ['Mage Hand', 'Mending', 'Message', 'Minor Illusion'], warlock: ['Prestidigitation'], wizard: ['Light', 'Prestidigitation'] };
   const attacks = {
     bard: ['True Strike'],
     cleric: ['Toll the Dead'],
     druid: ['Shillelagh'],
+    sorcerer: ['True Strike', 'Fire Bolt', 'Shocking Grasp', 'Sorcerous Burst'],
     warlock: ['True Strike', 'Toll the Dead', 'Eldritch Blast'],
     wizard: wizardAttacks,
   };
   for (const characterClass of CLASSES) for (const edition of ['5e', '5.5e', 'simplified']) {
     const extra = characterClass.id === 'druid' && edition !== '5e' ? ['Message'] : extras[characterClass.id] ?? [];
     const supportedAttacks = (attacks[characterClass.id] ?? []).filter(name => edition !== '5e' || name !== 'True Strike');
-    const expected = [...(characterClass.cantrips ?? []), ...extra, ...supportedAttacks];
+    const expected = [...new Set([...(characterClass.cantrips ?? []), ...extra, ...supportedAttacks])];
     const offered = cantripsFor({ classId: characterClass.id, edition });
     assert.deepEqual(offered, expected);
   }
@@ -163,7 +164,7 @@ test('an extra class cantrip stays selected when equipped as the attack', () => 
 test('extra cantrip choices use the same class list and exclude existing and elf choices', () => {
   for (const characterClass of CLASSES) for (const edition of ['5e', '5.5e']) {
     const unselected = { classId: characterClass.id, edition, cantrips: [] };
-    assert.deepEqual(extraCantripChoicesFor(unselected), cantripsFor(unselected));
+    assert.deepEqual(extraCantripChoicesFor(unselected), characterClass.id === 'sorcerer' ? [] : cantripsFor(unselected));
   }
   const wizard = build({ classId: 'wizard', weapon: 'dagger', ancestry: 'elf', elfCantrip: ' light ' });
   assert.deepEqual(extraCantripChoicesFor(wizard), ['Prestidigitation', ...wizardAttacks]);
