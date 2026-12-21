@@ -276,8 +276,8 @@ test('Human origin feats save independently and apply only to Human characters',
   assert.deepEqual(saved, character);
   const sections = summariseSheet(saved);
   assert.deepEqual(itemsFor(sections, 'traits').map(item => item.text), [
-    'Origin feat · Magic Initiate (Cleric)',
     'Human origin feat · Magic Initiate (Druid)',
+    'Origin feat · Magic Initiate (Cleric)',
   ]);
   const magic = itemsFor(sections, 'magic');
   assert.deepEqual(magic.filter(item => item.text === 'Guidance').map(item => item.detail), [

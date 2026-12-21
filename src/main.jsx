@@ -917,44 +917,101 @@ function SheetSections({ character, stats, onUpdate }) {
     sections.push({ id: "magic", title: "MAGIC & SPELLS", items: [] });
   }
 
+  const renderItems = (section, sourceType, { lineageOnly = false } = {}) => {
+    if (onUpdate && section.id === "magic") return null;
+    const items = section.items.filter(
+      (item) =>
+        (!sourceType || item.sourceType === sourceType) &&
+        (!onUpdate || (item.id === "ancestry-lineage") === lineageOnly) &&
+        (!onUpdate || section.id === "traits" || item.id === "armor"),
+    );
+    if (!items.length) return null;
+    return (
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            {item.source && (
+              <span className="sheet-item-detail">{item.source} · </span>
+            )}
+            <SpellName name={item.text} />
+            {item.detail && (!onUpdate || item.id !== "metamagic") && (
+              <span className="sheet-item-detail"> · {item.detail}</span>
+            )}
+            {item.info && (
+              <>
+                <InfoDialog title={item.text}>
+                  <p>{item.info}</p>
+                </InfoDialog>
+                <span className="sheet-item-detail feature-info-print">
+                  {" · "}
+                  {item.info}
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderFeatSlot = ({ feat, label, ancestry, castingAbility, initiateLabel }) => (
+    <div className="feature-choice-controls" key={feat}>
+      <div className="field-label compact-field">
+        <span>{ancestry ? `${stats.ancestry.name} · Origin feat` : label}</span>
+        <ChoiceSelect
+          label={label}
+          value={character[feat]}
+          onChange={(name) => onUpdate({ [feat]: name })}
+          options={[
+            {
+              id: "",
+              name: ancestry ? "Choose a feat" : "5e no origin feat",
+            },
+            ...ORIGIN_FEATS.map((name) => ({ id: name, name })),
+          ]}
+          showSelectedDetails={false}
+          compact
+        />
+      </div>
+      {character[castingAbility] && (
+        <div className="field-label compact-field">
+          <span>{character[feat]} · Cast with</span>
+          <ChoiceSelect
+            label={`${initiateLabel} casting ability`}
+            value={character[castingAbility]}
+            onChange={(ability) =>
+              onUpdate({ [castingAbility]: ability })
+            }
+            options={INITIATE_ABILITY_OPTIONS}
+            showSelectedDetails={false}
+            compact
+          />
+        </div>
+      )}
+    </div>
+  );
+
   return sections.map((section) => (
     <div
       className={`sheet-section sheet-section--${section.id}`}
       key={section.id}
     >
       <h3>{section.title}</h3>
-      {section.items.length > 0 && (!onUpdate || section.id !== "magic") && (
-        <ul>
-          {section.items
-            .filter(
-              (item) =>
-                !onUpdate || section.id === "traits" || item.id === "armor",
-            )
-            .map((item) => (
-              <li key={item.id}>
-                <SpellName name={item.text} />
-                {item.detail && (!onUpdate || item.id !== "metamagic") && (
-                  <span className="sheet-item-detail"> · {item.detail}</span>
-                )}
-                {item.info && (
-                  <>
-                    <InfoDialog title={item.text}>
-                      <p>{item.info}</p>
-                    </InfoDialog>
-                    <span className="sheet-item-detail feature-info-print">
-                      {" · "}
-                      {item.info}
-                    </span>
-                  </>
-                )}
-              </li>
-            ))}
-        </ul>
+      {onUpdate && section.id === "equipment" && (
+        <EquipmentControls
+          character={character}
+          stats={stats}
+          onUpdate={onUpdate}
+        />
+      )}
+      {renderItems(
+        section,
+        onUpdate && section.id === "traits" ? "ancestry" : undefined,
       )}
       {onUpdate && section.id === "traits" && ancestry.lineages && (
         <div className="feature-choice-controls">
           <div className="field-label compact-field">
-            <span>{ancestry.lineageLabel}</span>
+            <span>{ancestry.name} · {ancestry.lineageLabel}</span>
             <ChoiceSelect
               label={ancestry.lineageLabel}
               value={character.ancestryLineage}
@@ -969,7 +1026,7 @@ function SheetSections({ character, stats, onUpdate }) {
           </div>
           {character.ancestryCastingAbility && (
             <div className="field-label compact-field">
-              <span>Cast with</span>
+              <span>{ancestry.name} · Cast with</span>
               <ChoiceSelect
                 label="Ancestry casting ability"
                 value={character.ancestryCastingAbility}
@@ -986,12 +1043,31 @@ function SheetSections({ character, stats, onUpdate }) {
           )}
         </div>
       )}
+      {onUpdate && section.id === "traits" && ancestry.lineages &&
+        renderItems(section, "ancestry", { lineageOnly: true })}
+      {onUpdate &&
+        character.ancestry === "other" &&
+        section.id === "traits" && (
+          <label className="field-label conditional-field">
+            <span>{ancestry.name} · Your ancestry</span>
+            <input
+              value={character.otherAncestry}
+              maxLength={120}
+              placeholder="A name for your roots"
+              onChange={(e) => onUpdate({ otherAncestry: e.target.value })}
+            />
+          </label>
+        )}
+      {onUpdate &&
+        section.id === "traits" &&
+        featSlots.filter(({ ancestry }) => ancestry).map(renderFeatSlot)}
+      {onUpdate && section.id === "traits" && renderItems(section, "class")}
       {onUpdate &&
         section.id === "traits" &&
         hasMetamagic(character) &&
         character.metamagic.map((value, index) => (
           <div className="field-label compact-field" key={index}>
-            <span>Metamagic {index + 1}</span>
+            <span>{stats.characterClass.name} · Metamagic {index + 1}</span>
             <ChoiceSelect
               label={`Metamagic ${index + 1}`}
               value={value}
@@ -1014,64 +1090,7 @@ function SheetSections({ character, stats, onUpdate }) {
         ))}
       {onUpdate &&
         section.id === "traits" &&
-        featSlots.map(
-          ({ feat, label, ancestry, castingAbility, initiateLabel }) => (
-            <div className="feature-choice-controls" key={feat}>
-              <div className="field-label compact-field">
-                <span>{label}</span>
-                <ChoiceSelect
-                  label={label}
-                  value={character[feat]}
-                  onChange={(name) => onUpdate({ [feat]: name })}
-                  options={[
-                    {
-                      id: "",
-                      name: ancestry ? "Choose a feat" : "5e no origin feat",
-                    },
-                    ...ORIGIN_FEATS.map((name) => ({ id: name, name })),
-                  ]}
-                  showSelectedDetails={false}
-                  compact
-                />
-              </div>
-              {character[castingAbility] && (
-                <div className="field-label compact-field">
-                  <span>Cast with</span>
-                  <ChoiceSelect
-                    label={`${initiateLabel} casting ability`}
-                    value={character[castingAbility]}
-                    onChange={(ability) =>
-                      onUpdate({ [castingAbility]: ability })
-                    }
-                    options={INITIATE_ABILITY_OPTIONS}
-                    showSelectedDetails={false}
-                    compact
-                  />
-                </div>
-              )}
-            </div>
-          ),
-        )}
-      {onUpdate && section.id === "equipment" && (
-        <EquipmentControls
-          character={character}
-          stats={stats}
-          onUpdate={onUpdate}
-        />
-      )}
-      {onUpdate &&
-        character.ancestry === "other" &&
-        section.id === "traits" && (
-          <label className="field-label conditional-field">
-            Your ancestry
-            <input
-              value={character.otherAncestry}
-              maxLength={120}
-              placeholder="A name for your roots"
-              onChange={(e) => onUpdate({ otherAncestry: e.target.value })}
-            />
-          </label>
-        )}
+        featSlots.filter(({ ancestry }) => !ancestry).map(renderFeatSlot)}
       {showElfCantrip && section.id === "magic" && (
         <div className="field-label conditional-field compact-field">
           <span>Extra elf cantrip</span>

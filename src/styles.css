@@ -1384,15 +1384,8 @@ textarea {
   gap: 5px;
 }
 .sheet-section li {
-  padding-left: 10px;
   position: relative;
   font-size: 11px;
-}
-.sheet-section li:before {
-  content: "·";
-  position: absolute;
-  left: 0;
-  color: #b49b7d;
 }
 .sheet-section li > .info-dialog-trigger {
   margin-inline-start: 4px;
@@ -1638,9 +1631,6 @@ textarea {
   }
   .sheet-section li {
     font-size: 13px;
-  }
-  .sheet-section li:before {
-    font-size: 16px;
   }
   .sheet-readiness {
     font-size: 13px;
@@ -2806,6 +2796,7 @@ textarea {
   }
 
   .builder-sheet-sections > .sheet-section--traits > ul {
+    flex-basis: 100%;
     align-self: flex-start;
     gap: var(--sheet-item-gap);
     min-width: 0;
@@ -2914,10 +2905,6 @@ textarea {
     line-height: 20px;
   }
 
-  .sheet-section li::before {
-    color: #000;
-  }
-
   .form-section:has(> .ability-grid) .section-heading p,
   .builder-sheet-sections .field-label,
   .builder-sheet-sections .toggle-label,
@@ -2948,6 +2935,22 @@ textarea {
     font-size: 12px;
     line-height: 18px;
     font-weight: 400;
+  }
+
+  .builder-sheet-sections .sheet-section--traits li {
+    padding-block: 6px;
+  }
+
+  .builder-sheet-sections .sheet-section--traits li > .info-dialog-trigger {
+    /* Keep the 24px button from stretching the 20px text line. */
+    margin-block: -2px;
+    vertical-align: top;
+  }
+
+  .builder-sheet-sections .sheet-section--traits .field-label,
+  .builder-sheet-sections .sheet-section--traits .sheet-item-detail {
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .builder-sheet-sections .compact-field {

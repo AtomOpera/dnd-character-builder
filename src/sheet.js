@@ -20,21 +20,23 @@ export function summariseSheet(character, stats = calculate(character)) {
   ];
 
   if (c.ancestry === 'other') {
-    traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.' });
+    traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.', sourceType: 'ancestry', source: cleanName(c.otherAncestry) || stats.ancestry.name });
   } else if (stats.ancestry.traits) {
-    stats.ancestry.traits.forEach((trait, index) => traits.push({ id: `ancestry-${index}`, ...trait }));
+    stats.ancestry.traits.forEach((trait, index) => traits.push({ id: `ancestry-${index}`, ...trait, sourceType: 'ancestry', source: stats.ancestry.name }));
     if (stats.ancestryLineage) {
       const { name, detail, info } = stats.ancestryLineage;
       const casting = c.ancestryCastingAbility && `${c.ancestryCastingAbility.toUpperCase()} casting`;
       traits.push({
         id: 'ancestry-lineage',
         text: name,
+        sourceType: 'ancestry',
+        source: stats.ancestry.name,
         detail: [detail, casting].filter(Boolean).join(' · '),
         ...(info && { info }),
       });
     }
   } else if (c.ancestry !== 'human') {
-    traits.push({ id: 'ancestry', text: stats.ancestry.benefit });
+    traits.push({ id: 'ancestry', text: stats.ancestry.benefit, sourceType: 'ancestry', source: stats.ancestry.name });
   }
 
   stats.features.forEach((feature, index) => {
@@ -44,6 +46,8 @@ export function summariseSheet(character, stats = calculate(character)) {
     const choices = feature.metamagic ? c.metamagic.filter(Boolean).join(' · ') : '';
     traits.push({
       id: feature.metamagic ? 'metamagic' : `class-${index}`,
+      sourceType: 'class',
+      source: stats.characterClass.name,
       text: feature.sheetText ?? feature.text,
       ...(feature.info && { info: feature.info }),
       ...(choices && { detail: choices }),
@@ -72,9 +76,10 @@ export function summariseSheet(character, stats = calculate(character)) {
   stats.ancestryMagic.cantrips.forEach(name => addMagic(name, ancestryCantrip));
   stats.ancestryMagic.spells.forEach(name => addMagic(name, ancestrySpell));
   c.spells.forEach(name => addMagic(name, 'spell'));
-  for (const { feat, label, cantrips, spell, castingAbility, initiateLabel } of featSlots) {
+  for (const { feat, label, ancestry, cantrips, spell, castingAbility, initiateLabel } of featSlots) {
     if (c[feat]) traits.push({
       id: feat,
+      sourceType: ancestry ? 'ancestry' : 'origin',
       text: `${label} · ${c[feat]}`,
       ...(c[castingAbility] && { detail: `${c[castingAbility].toUpperCase()} casting` }),
     });
@@ -118,8 +123,11 @@ export function summariseSheet(character, stats = calculate(character)) {
     return { id, text, ...(details.length ? { detail: details.join(' · ') } : {}) };
   });
 
+  const orderedTraits = ['ancestry', 'class', 'origin'].flatMap(sourceType =>
+    traits.filter(item => item.sourceType === sourceType));
+
   return [
-    { id: 'traits', title: 'TRAITS & FEATURES', items: traits },
+    { id: 'traits', title: 'TRAITS & FEATURES', items: orderedTraits },
     { id: 'equipment', title: 'ATTACK & EQUIPMENT', items: equipment },
     { id: 'magic', title: 'MAGIC & SPELLS', items: spells },
   ].filter(section => section.items.length > 0);
