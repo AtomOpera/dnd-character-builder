@@ -176,10 +176,6 @@ export const ANCESTRIES = [
     })),
     traits: [
       darkvision(60),
-      {
-        text: "Breath Weapon",
-        info: "Replace one attack with a 15-ft. cone or a 30-ft. line 5 ft. wide. Targets make a DEX save against 10 + CON. Your draconic ancestry determines the damage type. Deal 1d10 on a failed save or half on a success. Two uses per long rest.",
-      },
     ],
   },
   {
