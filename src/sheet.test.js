@@ -62,7 +62,7 @@ test('all selectable feats and Metamagic options have matching help, including b
 test('the new PHB ancestries show their traits and save a valid lineage', () => {
   for (const [ancestry, lineage, trait, expected] of [
     ['aasimar', '', 'Healing Hands', 'Celestial Resistance'],
-    ['dragonborn', 'silver', 'Breath Weapon', 'cold resistance'],
+    ['dragonborn', 'silver', 'Darkvision', 'cold resistance'],
     ['gnome', 'rock', 'Gnomish Cunning', 'Rock Gnome'],
     ['goliath', 'stone', 'Powerful Build', 'Stone’s Endurance'],
     ['orc', '', 'Relentless Endurance', 'Adrenaline Rush'],
