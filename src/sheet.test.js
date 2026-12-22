@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANCESTRIES, CLASSES, RULES_MODES, STYLES, WEAPONS, weaponsFor } from './data.js';
+import { ANCESTRIES, CLASSES, METAMAGIC_INFO, METAMAGIC_OPTIONS, ORIGIN_FEATS, ORIGIN_FEAT_INFO, RULES_MODES, STYLES, WEAPONS, weaponsFor } from './data.js';
 import { DEFAULT_CHARACTER, normaliseCharacter, updateCharacter, calculate, canShield, hasStyle } from './model.js';
 import { spellCountFor } from './spells.js';
 import { summariseSheet } from './sheet.js';
@@ -10,6 +10,54 @@ const key = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
 const itemsFor = (sections, id) => sections.find(section => section.id === id)?.items ?? [];
 const allItems = sections => sections.flatMap(section => section.items);
 const textFor = sections => allItems(sections).map(item => `${item.text} ${item.detail ?? ''}`).join('\n');
+
+test('2024 Darkvision is present once at the correct range for every ancestry and lineage', () => {
+  const ranges = { aasimar: 60, dragonborn: 60, dwarf: 120, elf: 60, gnome: 60, orc: 120, tiefling: 60 };
+  for (const ancestry of ANCESTRIES) for (const edition of Object.keys(RULES_MODES))
+  for (const ancestryLineage of ['', ...(ancestry.lineages ?? []).map(({ id }) => id)]) {
+    const character = build({ ancestry: ancestry.id, ancestryLineage, edition });
+    const entries = itemsFor(summariseSheet(character), 'traits').filter(item => item.text.startsWith('Darkvision'));
+    assert.deepEqual(entries.map(item => item.text), ranges[ancestry.id] ? [`Darkvision (${ranges[ancestry.id]} ft.)`] : [], `${ancestry.id}/${ancestryLineage}/${edition}`);
+    if (entries.length) {
+      assert.equal(entries[0].source, ancestry.name);
+      assert.match(entries[0].info, /dim light as bright light/);
+      assert.match(entries[0].info, new RegExp(`${ranges[ancestry.id]} ft`));
+    }
+  }
+
+  for (const level of [1, 2]) {
+    const dwarf = build({ ancestry: 'dwarf', level });
+    const human = build({ ...dwarf, ancestry: 'human', humanOriginFeat: '' });
+    assert.equal(calculate(dwarf).hp, calculate(human).hp + level);
+    assert.equal(itemsFor(summariseSheet(dwarf), 'traits').filter(item => item.text === '+1 HP per level').length, 1);
+  }
+});
+
+test('every displayed trait and class feature supplies a useful info description', () => {
+  for (const ancestry of ANCESTRIES) for (const characterClass of CLASSES)
+  for (const edition of Object.keys(RULES_MODES)) for (const level of [1, 2])
+  for (const ancestryLineage of ['', ...(ancestry.lineages ?? []).map(({ id }) => id)]) {
+    const character = build({ ancestry: ancestry.id, classId: characterClass.id, ancestryLineage, edition, level });
+    for (const item of itemsFor(summariseSheet(character), 'traits')) {
+      assert.ok(typeof item.info === 'string' && item.info.trim().length > 20, `${ancestry.id}/${characterClass.id}/${ancestryLineage}/${edition}/${level}: ${item.text}`);
+    }
+  }
+  for (const characterClass of CLASSES) for (const feature of characterClass.features) {
+    assert.ok(feature.info?.trim(), `${characterClass.id}: ${feature.text}`);
+  }
+});
+
+test('all selectable feats and Metamagic options have matching help, including both Human feat slots', () => {
+  assert.deepEqual(Object.keys(ORIGIN_FEAT_INFO), ORIGIN_FEATS);
+  assert.deepEqual(Object.keys(METAMAGIC_INFO), METAMAGIC_OPTIONS);
+  for (const name of METAMAGIC_OPTIONS) assert.match(METAMAGIC_INFO[name], /Sorcery Point/);
+  for (const name of ORIGIN_FEATS) for (const slot of ['originFeat', 'humanOriginFeat']) {
+    const character = build({ ancestry: 'human', edition: '5.5e', [slot]: name });
+    const item = itemsFor(summariseSheet(character), 'traits').find(item => item.id === slot);
+    assert.equal(item?.info, ORIGIN_FEAT_INFO[name], `${slot}: ${name}`);
+    assert.ok(item.info.trim().length > 20);
+  }
+});
 
 test('the new PHB ancestries show their traits and save a valid lineage', () => {
   for (const [ancestry, lineage, trait, expected] of [

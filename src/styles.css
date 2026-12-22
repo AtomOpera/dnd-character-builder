@@ -497,6 +497,7 @@ textarea::placeholder {
   background: #fff;
   color: #000;
   font-size: 14px;
+  font-weight: 400;
   line-height: 1.5;
   text-align: left;
 }
@@ -505,18 +506,28 @@ textarea::placeholder {
 }
 .info-dialog-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
 }
 .info-dialog-heading h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.info-dialog-heading form {
+  flex: none;
 }
 .info-dialog-heading button {
-  min-height: 32px;
-  padding: 4px 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 1px solid #000;
   background: #fff;
 }
@@ -529,6 +540,16 @@ textarea::placeholder {
 .ability-skills dd {
   margin: 0;
 }
+.info-dialog-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-underline-offset: 3px;
+}
 .info-dialog .ability-info-uses {
   margin-bottom: 14px;
 }
@@ -537,7 +558,7 @@ textarea::placeholder {
   gap: 10px;
 }
 .ability-skills dt {
-  font-weight: 600;
+  font-weight: inherit;
 }
 .ability-name {
   grid-column: 1 / -1;
@@ -1307,6 +1328,35 @@ textarea {
   color: #5e4630;
   display: block;
   margin-top: 9px;
+}
+.hp-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sheet-stats .hp-counter strong {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hp-adjust {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.hp-adjust:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.hp-adjust:disabled {
+  opacity: 0.3;
 }
 .sheet-stats small {
   font-family: "DM Sans", sans-serif;
@@ -2125,6 +2175,7 @@ textarea {
   .primary-button,
   .export-button,
   .info-dialog-trigger,
+  .hp-adjust,
   .info-dialog,
   .toast {
     display: none !important;
@@ -3027,6 +3078,13 @@ textarea {
 
   .choice-select--compact .choice-select-option {
     padding: 6px 8px;
+  }
+
+  .builder-sheet-sections .sheet-section--traits .field-label,
+  .builder-sheet-sections .sheet-section--traits .field-label input,
+  .builder-sheet-sections .sheet-section--traits .choice-select-trigger,
+  .builder-sheet-sections .sheet-section--traits .choice-select-trigger .choice-option-copy > strong {
+    color: #000;
   }
 
   .choice-select--compact .choice-select-option::before {

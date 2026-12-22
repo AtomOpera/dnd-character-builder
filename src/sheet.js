@@ -1,4 +1,4 @@
-import { STYLES, originFeatSlotsFor } from './data.js';
+import { ORIGIN_FEAT_INFO, STYLES, originFeatSlotsFor } from './data.js';
 import { calculate, canShield, hasStyle } from './model.js';
 
 const cleanName = name => name.trim().replace(/\s+/g, ' ');
@@ -20,7 +20,7 @@ export function summariseSheet(character, stats = calculate(character)) {
   ];
 
   if (c.ancestry === 'other') {
-    traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.', sourceType: 'ancestry', source: cleanName(c.otherAncestry) || stats.ancestry.name });
+    traits.push({ id: 'ancestry', text: 'Custom ancestry; agree traits with your DM.', info: 'Choose your custom ancestry’s traits with your DM, including any senses, resistances, or special abilities. Record the agreed rules in your notes.', sourceType: 'ancestry', source: cleanName(c.otherAncestry) || stats.ancestry.name });
   } else if (stats.ancestry.traits) {
     stats.ancestry.traits.forEach((trait, index) => traits.push({ id: `ancestry-${index}`, ...trait, sourceType: 'ancestry', source: stats.ancestry.name }));
     if (stats.ancestryLineage) {
@@ -36,7 +36,7 @@ export function summariseSheet(character, stats = calculate(character)) {
       });
     }
   } else if (c.ancestry !== 'human') {
-    traits.push({ id: 'ancestry', text: stats.ancestry.benefit, sourceType: 'ancestry', source: stats.ancestry.name });
+    traits.push({ id: 'ancestry', text: stats.ancestry.benefit, info: stats.ancestry.info, sourceType: 'ancestry', source: stats.ancestry.name });
   }
 
   stats.features.forEach((feature, index) => {
@@ -81,6 +81,7 @@ export function summariseSheet(character, stats = calculate(character)) {
       id: feat,
       sourceType: ancestry ? 'ancestry' : 'origin',
       text: `${label} · ${c[feat]}`,
+      info: ORIGIN_FEAT_INFO[c[feat]],
       ...(c[castingAbility] && { detail: `${c[castingAbility].toUpperCase()} casting` }),
     });
     c[cantrips]?.forEach(name => addMagic(name, `${initiateLabel} cantrip`));

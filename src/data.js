@@ -22,6 +22,21 @@ export const ORIGIN_FEATS = [
   "Tavern Brawler",
   "Tough",
 ];
+export const ORIGIN_FEAT_INFO = {
+  "Alert": "Add your proficiency bonus to initiative. After rolling, you can swap initiative with a willing ally in the same combat, provided neither of you is incapacitated.",
+  "Crafter": "Choose three artisan’s tool proficiencies. Nonmagical purchases cost 20% less. After a long rest, make one eligible Fast Crafting item; it lasts until your next long rest.",
+  "Healer": "Use a healer’s kit as a Utilize action: the target spends one Hit Die and heals the roll + your proficiency bonus. Reroll healing dice showing 1 with this feat or a spell; keep the reroll.",
+  "Lucky": "After each long rest, gain Luck Points equal to your proficiency bonus. Spend one for advantage on your D20 Test or disadvantage on an attack against you.",
+  "Magic Initiate (Cleric)": "Learn two Cleric cantrips and one level-1 Cleric spell. Choose INT, WIS, or CHA for casting. Cast the level-1 spell free once per long rest, or use spell slots. On gaining a level, you can replace one chosen spell with another of the same level from the same list.",
+  "Magic Initiate (Druid)": "Learn two Druid cantrips and one level-1 Druid spell. Choose INT, WIS, or CHA for casting. Cast the level-1 spell free once per long rest, or use spell slots. On gaining a level, you can replace one chosen spell with another of the same level from the same list.",
+  "Magic Initiate (Wizard)": "Learn two Wizard cantrips and one level-1 Wizard spell. Choose INT, WIS, or CHA for casting. Cast the level-1 spell free once per long rest, or use spell slots. On gaining a level, you can replace one chosen spell with another of the same level from the same list.",
+  "Musician": "Choose three instrument proficiencies. After a short or long rest, perform to give Heroic Inspiration to allies, up to your proficiency bonus in number.",
+  "Savage Attacker": "Once on each turn when a weapon attack hits, roll the weapon’s damage dice twice and choose either result.",
+  "Skilled": "Choose any three skill or tool proficiencies. You can take this feat more than once.",
+  "Tavern Brawler": "Unarmed damage can be 1d4 + STR; reroll damage dice showing 1, keeping the reroll. Gain improvised-weapon proficiency. Once per turn, a damaging unarmed hit during your Attack action can push the target 5 ft.",
+  "Tough": "Increase your maximum HP by 2 per character level. This bonus is included in your HP total.",
+};
+
 export const ORIGIN_FEAT_SLOTS = [
   {
     feat: "originFeat",
@@ -123,6 +138,12 @@ export const ABILITIES = [
   },
 ];
 
+// The ancestry roster uses the 2024 PHB / SRD 5.2 rules in every builder mode.
+const darkvision = range => ({
+  text: `Darkvision (${range} ft.)`,
+  info: `Within ${range} ft., you see dim light as bright light and darkness as dim light. In darkness, you see shades of gray instead of colors.`,
+});
+
 export const ANCESTRIES = [
   {
     id: "aasimar",
@@ -131,10 +152,10 @@ export const ANCESTRIES = [
     benefit: "Celestial resistance · Healing Hands",
     cantrips: ["Light"],
     traits: [
-      { text: "Darkvision (60 ft.)" },
-      { text: "Celestial Resistance · necrotic and radiant" },
+      darkvision(60),
+      { text: "Celestial Resistance · necrotic and radiant", info: "Halve any necrotic or radiant damage you take." },
       { text: "Healing Hands", info: "Touch a creature as a magic action to heal it for 2d4 HP, once per long rest." },
-      { text: "Light Bearer · casts Light with CHA" },
+      { text: "Light Bearer · casts Light with CHA", info: "You know the Light cantrip and use Charisma as its spellcasting ability." },
     ],
   },
   {
@@ -151,22 +172,33 @@ export const ANCESTRIES = [
       id: dragon.toLowerCase(),
       name: `${dragon} dragon`,
       detail: `1d10 ${damage} breath · ${damage} resistance`,
+      info: `Your Breath Weapon deals ${damage} damage, and you take half damage from ${damage} sources.`,
     })),
     traits: [
-      { text: "Darkvision (60 ft.)" },
+      darkvision(60),
       {
         text: "Breath Weapon",
         info: "Replace one attack with a 15-ft. cone or a 30-ft. line 5 ft. wide. Targets make a DEX save against 10 + CON. Your draconic ancestry determines the damage type. Deal 1d10 on a failed save or half on a success. Two uses per long rest.",
       },
     ],
   },
-  { id: "dwarf", name: "Dwarf", icon: "mountain", benefit: "+1 HP per level" },
+  {
+    id: "dwarf",
+    name: "Dwarf",
+    icon: "mountain",
+    benefit: "+1 HP per level",
+    traits: [
+      darkvision(120),
+      { text: "+1 HP per level", info: "Dwarven Toughness adds 1 to your maximum HP for each character level. This bonus is included in your HP total." },
+    ],
+  },
   {
     id: "elf",
     name: "Elf",
     icon: "leaf",
     benefit: "Extra cantrip · keen senses",
     traits: [
+      darkvision(60),
       {
         text: "Keen Senses",
         info: "In Simplified and 5.5e, choose proficiency in Insight, Perception, or Survival. In 5e, you gain proficiency in Perception.",
@@ -185,8 +217,8 @@ export const ANCESTRIES = [
     defaultCastingAbility: "int",
     lineageLabel: "Gnomish lineage",
     traits: [
-      { text: "Darkvision (60 ft.)" },
-      { text: "Gnomish Cunning · advantage on INT, WIS, and CHA saves" },
+      darkvision(60),
+      { text: "Gnomish Cunning · advantage on INT, WIS, and CHA saves", info: "Roll twice and take the higher result on Intelligence, Wisdom, and Charisma saving throws." },
     ],
     lineages: [
       {
@@ -211,9 +243,9 @@ export const ANCESTRIES = [
     benefit: "Giant Ancestry · Powerful Build",
     lineageLabel: "Giant ancestry",
     traits: [
-      { text: "35 ft. walking speed" },
+      { text: "35 ft. walking speed", info: "You can walk up to 35 ft. on your turn using your movement, before any other speed modifiers." },
       { text: "Powerful Build", info: "You count as one size larger for carrying capacity and have advantage on checks to escape a grapple." },
-      { text: "Giant Ancestry · two uses per long rest" },
+      { text: "Giant Ancestry · two uses per long rest", info: "Choose a giant ancestry below for its special benefit. At levels 1–2, you can use that benefit twice, regaining both uses after a long rest." },
     ],
     lineages: [
       { id: "cloud", name: "Cloud Giant", detail: "Cloud’s Jaunt", info: "As a bonus action, teleport up to 30 ft. to an empty space you can see." },
@@ -229,6 +261,7 @@ export const ANCESTRIES = [
     name: "Halfling",
     icon: "clover",
     benefit: "Reroll a 1 once per turn · Hide while obscured",
+    info: "The simplified table lets you reroll a natural 1 once per turn, using the new result, and attempt to Hide while obscured. In 5.5e, Luck applies whenever you roll a 1 on a D20 Test; Naturally Stealthy allows hiding behind a creature at least one size larger.",
   },
   {
     id: "human",
@@ -242,7 +275,7 @@ export const ANCESTRIES = [
     icon: "shield",
     benefit: "Adrenaline Rush · Relentless Endurance",
     traits: [
-      { text: "Darkvision (120 ft.)" },
+      darkvision(120),
       { text: "Adrenaline Rush", info: "Dash as a bonus action and gain 2 temporary HP. Two uses per short or long rest." },
       { text: "Relentless Endurance", info: "Stay at 1 HP when damage would reduce you to 0 HP without killing you outright. Once per long rest." },
     ],
@@ -256,12 +289,12 @@ export const ANCESTRIES = [
     lineageLabel: "Fiendish legacy",
     cantrips: ["Thaumaturgy"],
     traits: [
-      { text: "Darkvision (60 ft.)" },
+      darkvision(60),
     ],
     lineages: [
-      { id: "abyssal", name: "Abyssal", detail: "Poison resistance", cantrips: ["Poison Spray"] },
-      { id: "chthonic", name: "Chthonic", detail: "Necrotic resistance", cantrips: ["Chill Touch"] },
-      { id: "infernal", name: "Infernal", detail: "Fire resistance", cantrips: ["Fire Bolt"] },
+      { id: "abyssal", name: "Abyssal", detail: "Poison resistance", cantrips: ["Poison Spray"], info: "Take half poison damage and learn Poison Spray. Use your chosen ancestry casting ability for this cantrip and Thaumaturgy." },
+      { id: "chthonic", name: "Chthonic", detail: "Necrotic resistance", cantrips: ["Chill Touch"], info: "Take half necrotic damage and learn Chill Touch. Use your chosen ancestry casting ability for this cantrip and Thaumaturgy." },
+      { id: "infernal", name: "Infernal", detail: "Fire resistance", cantrips: ["Fire Bolt"], info: "Take half fire damage and learn Fire Bolt. Use your chosen ancestry casting ability for this cantrip and Thaumaturgy." },
     ],
   },
   {
@@ -290,6 +323,19 @@ export const METAMAGIC_OPTIONS = [
   "Heightened Spell", "Quickened Spell", "Seeking Spell", "Subtle Spell",
   "Transmuted Spell", "Twinned Spell",
 ];
+
+export const METAMAGIC_INFO = {
+  "Careful Spell": "1 Sorcery Point: protect up to CHA creatures (minimum one). They automatically save and take no damage if a successful save normally halves it.",
+  "Distant Spell": "1 Sorcery Point: double a range of at least 5 ft., or make Touch range 30 ft.",
+  "Empowered Spell": "1 Sorcery Point: reroll up to CHA damage dice (minimum one); keep rerolls. Can combine with another Metamagic option.",
+  "Extended Spell": "1 Sorcery Point: double a duration of at least one minute, up to 24 hours; gain advantage on concentration saves.",
+  "Heightened Spell": "2 Sorcery Points: one target has disadvantage on saves against the spell.",
+  "Quickened Spell": "2 Sorcery Points: cast an action spell as a bonus action. No other level-1+ spell that turn.",
+  "Seeking Spell": "1 Sorcery Point: reroll a missed spell attack; keep the reroll. Can combine with another Metamagic option.",
+  "Subtle Spell": "1 Sorcery Point: omit components except materials with a listed cost or consumed materials.",
+  "Transmuted Spell": "1 Sorcery Point: exchange acid, cold, fire, lightning, poison, or thunder damage for another listed type.",
+  "Twinned Spell": "1 Sorcery Point: increase effective spell level by one when upcasting can add a target.",
+};
 
 export const ARMOR = {
   barbarian: { name: "No armor", baseAc: 10, bonusAbility: "con", detail: "Unarmored Defense" },
@@ -323,13 +369,14 @@ export const CLASSES = [
     focus: "STR or DEX",
     description: "Versatile weapons. Steady defense.",
     features: [
-      { level: 1, text: "Self-heal: 1d10 + level HP, once per turn, 3/day." },
+      { level: 1, text: "Self-heal: 1d10 + level HP, once per turn, 3/day.", info: "Regain 1d10 + your Fighter level HP, up to your maximum. The supplied table allows three uses per day, at most once per turn." },
       {
         level: 1,
         text: "Fighting style: +2 ranged attack, +2 one-handed damage, or +1 AC.",
+        info: "Choose Archery, Dueling, or Defense. Your selected style is applied to the matching attack, damage, or AC total.",
         sheetText: false,
       },
-      { level: 2, text: "Action Surge." },
+      { level: 2, text: "Action Surge.", info: "Take one additional action on your turn, once per short or long rest. In 5.5e, this additional action cannot be the Magic action." },
     ],
   },
   {
@@ -347,13 +394,13 @@ export const CLASSES = [
         text: "Martial Arts",
         info: "Use a d6 and your choice of STR or DEX for unarmed strikes and Monk weapons. You can strike unarmed as a bonus action. These benefits require no armor or shield and apply while unarmed or wielding only Monk weapons.",
       },
-      { level: 1, text: "Unarmored Defense. AC is 10 + DEX + WIS." },
+      { level: 1, text: "Unarmored Defense. AC is 10 + DEX + WIS.", info: "While wearing no armor and using no shield, add your Dexterity and Wisdom modifiers to 10 to determine AC." },
       {
         level: 2,
         text: "Monk’s Focus (2 points)",
         info: "Regain both points after a short or long rest. Spend 1 point on Flurry of Blows to strike twice unarmed as a bonus action. Patient Defense lets you Disengage as a bonus action, or spend 1 point to also Dodge. Step of the Wind lets you Dash as a bonus action, or spend 1 point to also Disengage and double your jump distance that turn. Focus save DC is 10 + WIS.",
       },
-      { level: 2, text: "Unarmored Movement. Gain 10 ft. of speed without armor or a shield." },
+      { level: 2, text: "Unarmored Movement. Gain 10 ft. of speed without armor or a shield.", info: "Increase your walking speed by 10 ft. while wearing no armor and using no shield." },
       {
         level: 2,
         text: "Uncanny Metabolism",
@@ -371,12 +418,13 @@ export const CLASSES = [
     focus: "STR · CHA",
     description: "A shield, a promise, a little magic.",
     features: [
-      { level: 1, text: "Lay on Hands." },
+      { level: 1, text: "Lay on Hands.", info: "In 5.5e, use a bonus action to touch a creature and heal from a pool of 5 HP per Paladin level. Spend 5 points to remove Poisoned instead. Refill the pool after a long rest." },
       {
         level: 1,
         text: "5.5e: 2 spells. Spell names are not specified in the table.",
+        info: "The supplied table grants two spells in 5.5e. Agree the spell choices with your DM; this builder does not assign names to them.",
       },
-      { level: 2, text: "Fighting style.", sheetText: false },
+      { level: 2, text: "Fighting style.", info: "Choose Archery, Dueling, or Defense. Your selected style is applied to the matching attack, damage, or AC total.", sheetText: false },
     ],
   },
   {
@@ -394,12 +442,13 @@ export const CLASSES = [
         text: "Wilderness / tracking",
         info: "+2 to survival, tracking, and navigation checks.",
       },
-      { level: 1, text: "5.5e: Hunter’s Mark, 2/day." },
+      { level: 1, text: "5.5e: Hunter’s Mark, 2/day.", info: "In 5.5e, mark a creature as a bonus action while concentrating. Your hits deal an extra 1d6 force damage to it. Two free uses per long rest at these levels." },
       {
         level: 1,
         text: "5.5e: 2 spells. Spell names are not specified in the table.",
+        info: "The supplied table grants two spells in 5.5e. Agree the spell choices with your DM; this builder does not assign names to them.",
       },
-      { level: 2, text: "Fighting style.", sheetText: false },
+      { level: 2, text: "Fighting style.", info: "Choose Archery, Dueling, or Defense. Your selected style is applied to the matching attack, damage, or AC total.", sheetText: false },
     ],
   },
   {
@@ -415,6 +464,7 @@ export const CLASSES = [
       {
         level: 1,
         text: "+1d6 damage when attacking.",
+        info: "The supplied table adds 1d6 to your attack damage. That extra die is already included in the damage summary.",
         sheetText: "Backstabbing (+1d6 damage).",
       },
       {
@@ -422,7 +472,7 @@ export const CLASSES = [
         text: "Thievery / stealth",
         info: "+3 to stealth, sleight of hand, and lockpicking checks.",
       },
-      { level: 2, text: "Cunning Action." },
+      { level: 2, text: "Cunning Action.", info: "On your turn, use a bonus action to Dash, Disengage, or Hide." },
     ],
   },
   {
@@ -446,7 +496,7 @@ export const CLASSES = [
       "Silent Image",
     ],
     features: [
-      { level: 1, text: "3 inspiration dice." },
+      { level: 1, text: "3 inspiration dice.", info: "You have three d6 Bardic Inspiration dice in the supplied table. Grant a die to encourage an ally who can see or hear you; they can add it to a D20 Test." },
       {
         level: 1,
         text: "Charisma / social interaction",
@@ -455,6 +505,7 @@ export const CLASSES = [
       {
         level: 1,
         text: "Healing Word: 2d4 + CHA.",
+        info: "Healing Word restores 2d4 + your Charisma modifier HP using the supplied table’s healing rule.",
         spell: "Healing Word",
         spellEffect: "2d4 + CHA",
       },
@@ -480,10 +531,11 @@ export const CLASSES = [
       {
         level: 1,
         text: "Healing Word: 2d4 + WIS.",
+        info: "Healing Word restores 2d4 + your Wisdom modifier HP using the supplied table’s healing rule.",
         spell: "Healing Word",
         spellEffect: "2d4 + WIS",
       },
-      { level: 2, text: "Channel Divinity, 2/day." },
+      { level: 2, text: "Channel Divinity, 2/day.", info: "Channel divine energy twice per day in the supplied table. Choose the effect available from your Cleric features, such as turning undead." },
     ],
   },
   {
@@ -504,10 +556,12 @@ export const CLASSES = [
       {
         level: 1,
         text: "Wild Shape and Wild Companion (level not specified in the table).",
+        info: "Wild Shape lets you assume a beast form; Wild Companion summons a familiar. The supplied table does not specify when these become available, so confirm their use with your DM.",
       },
       {
         level: 1,
         text: "Healing Word: 2d4 + WIS.",
+        info: "Healing Word restores 2d4 + your Wisdom modifier HP using the supplied table’s healing rule.",
         spell: "Healing Word",
         spellEffect: "2d4 + WIS",
       },
@@ -568,11 +622,12 @@ export const CLASSES = [
     level2SpellCounterCount: 2,
     spells: ["Armor of Agathys", "Detect Magic", "Hex", "Hellish Rebuke"],
     features: [
-      { level: 1, text: "5.5e: Familiar+. 5e: no invocations." },
-      { level: 2, text: "1 extra spell slot and 2 invocations." },
+      { level: 1, text: "5.5e: Familiar+. 5e: no invocations.", info: "The supplied table gives a 5.5e Warlock an enhanced familiar. In 5e, Eldritch Invocations are not available at level 1." },
+      { level: 2, text: "1 extra spell slot and 2 invocations.", info: "At level 2, you have a second Pact Magic spell slot and gain the two invocations listed by the supplied table. Pact Magic slots recover after a short or long rest." },
       {
         level: 2,
         text: "5.5e: Magical Cunning. 5e: no familiar until level 3.",
+        info: "In 5.5e, perform a one-minute rite to recover one expended Pact Magic slot at these levels, once per long rest. In 5e, the table’s familiar arrives at level 3.",
       },
     ],
     legacy:
@@ -601,14 +656,15 @@ export const CLASSES = [
       "Silent Image",
     ],
     features: [
-      { level: 1, text: "Arcane Recovery. Regain one expended spell slot after a short rest." },
+      { level: 1, text: "Arcane Recovery. Regain one expended spell slot after a short rest.", info: "At levels 1–2, recover one expended level-1 spell slot when you finish a short rest. Use Arcane Recovery once per long rest." },
       {
         level: 1,
         text: "False Life: 5.5e 2d4 + 4; 5e 1d4 + 4.",
+        info: "False Life grants temporary HP: 2d4 + 4 in 5.5e, or 1d4 + 4 in the supplied 5e table. Temporary HP do not restore lost HP or add together.",
         spell: "False Life",
         spellEffect: { "5.5e": "2d4 + 4", "5e": "1d4 + 4" },
       },
-      { level: 2, text: "Scholar / school tradition." },
+      { level: 2, text: "Scholar / school tradition.", info: "In 5.5e, Scholar grants Expertise in a proficient knowledge skill. In 5e, choose your Arcane Tradition at level 2." },
     ],
     legacy:
       "5e: attack with DEX, crossbow 1d8 + DEX or dagger 1d4 + DEX. In 5.5e, True Strike uses INT and deals 1d8 + INT. Mage Armor changes AC from 10 + DEX to 13 + DEX.",

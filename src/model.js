@@ -13,7 +13,7 @@ export const DEFAULT_CHARACTER = {
   name: '', level: 1, edition: 'simplified', ancestry: 'human', otherAncestry: '', elfCantrip: '', classId: 'fighter',
   abilities: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
   weapon: 'crossbow', shield: false, style: 'archery', mageArmor: false,
-  spells: [], spellChecks: [], cantrip: 'Mage Hand', extraCantrip: '', notes: '',
+  spells: [], spellChecks: [], cantrip: 'Mage Hand', extraCantrip: '', notes: '', currentHp: null,
 };
 
 export const signed = value => value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
@@ -35,7 +35,7 @@ export function updateCharacter(character, patch) {
   const changingAncestry = Object.hasOwn(patch, 'ancestry') && patch.ancestry !== character.ancestry;
   const learningCantrip = !Object.hasOwn(patch, 'weapon') &&
     CANTRIP_FIELDS.some(field => Object.hasOwn(patch, field));
-  return normaliseCharacter(
+  const next = normaliseCharacter(
     {
       ...character,
       ...(changingClass && { style: undefined }),
@@ -44,6 +44,24 @@ export function updateCharacter(character, patch) {
     },
     learningCantrip ? weaponsFor(character) : undefined,
   );
+  if (!Object.hasOwn(patch, 'currentHp')) {
+    const previousMaximum = maximumHitPoints(character);
+    const hpOffset = currentHitPoints(character, previousMaximum) - previousMaximum;
+    next.currentHp = Math.max(0, maximumHitPoints(next) + hpOffset);
+  }
+  return next;
+}
+
+function maximumHitPoints(c, characterClass = CLASSES.find(item => item.id === c.classId)) {
+  const averageGain = characterClass.hp / 2 + 1;
+  const base = characterClass.hp + c.abilities.con * c.level + averageGain * (c.level - 1)
+    + (c.ancestry === 'dwarf' ? c.level : 0);
+  const toughBonus = originFeatSlotsFor(c).some(({ feat }) => c[feat] === 'Tough') ? 2 * c.level : 0;
+  return Math.max(c.level, base) + toughBonus;
+}
+
+function currentHitPoints(c, maximum) {
+  return Number.isInteger(c.currentHp) ? Math.max(0, c.currentHp) : maximum;
 }
 
 export function normaliseCharacter(input = {}, previousAttacks) {
@@ -121,6 +139,7 @@ export function normaliseCharacter(input = {}, previousAttacks) {
   c.shield = Boolean(c.shield) && canShield(c);
   // Keep the original field for older exports and single-cantrip saved characters.
   c.cantrip = c.cantrips[0] || '';
+  c.currentHp = currentHitPoints(c, maximumHitPoints(c, currentClass));
   return c;
 }
 
@@ -134,11 +153,8 @@ export function calculate(c) {
   const weapon = WEAPONS[c.weapon];
   const a = c.abilities;
   const total = Object.values(a).reduce((sum, value) => sum + value, 0);
-  const averageHp = characterClass.hp / 2 + 1;
-  const baseHp = characterClass.hp + a.con * c.level + averageHp * (c.level - 1)
-    + (c.ancestry === 'dwarf' ? c.level : 0);
-  const toughHp = featSlots.some(({ feat }) => c[feat] === 'Tough') ? 2 * c.level : 0;
-  const hp = Math.max(c.level, baseHp) + toughHp;
+  const hp = maximumHitPoints(c, characterClass);
+  const currentHp = currentHitPoints(c, hp);
   const armor = ARMOR[c.mageArmor ? 'mageArmor' : characterClass.armor];
   const armorDex = Math.min(armor.dexCap ?? Infinity, a.dex);
   const ac = armor.baseAc + armorDex + (armor.bonusAbility ? a[armor.bonusAbility] : 0)
@@ -179,5 +195,5 @@ export function calculate(c) {
   }
   const cantrips = [...(c.cantrips ?? (characterClass.chooseCantrip ? [c.cantrip] : characterClass.cantrips || []))];
   if (hasExtraCantripSlot(c) && c.extraCantrip) cantrips.push(c.extraCantrip);
-  return { rules, characterClass, ancestry, ancestryLineage, ancestryMagic, weapon, armor, total, hp, ac, attack, save, damage, ability, initiateAttack, missing, features: characterClass.features.filter(f => f.level <= c.level), cantrips };
+  return { rules, characterClass, ancestry, ancestryLineage, ancestryMagic, weapon, armor, total, hp, currentHp, ac, attack, save, damage, ability, initiateAttack, missing, features: characterClass.features.filter(f => f.level <= c.level), cantrips };
 }

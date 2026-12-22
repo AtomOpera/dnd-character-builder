@@ -12,7 +12,9 @@ import {
   ANCESTRIES,
   CLASSES,
   INITIATE_CASTING_ABILITIES,
+  METAMAGIC_INFO,
   METAMAGIC_OPTIONS,
+  ORIGIN_FEAT_INFO,
   ORIGIN_FEATS,
   RITUAL_SPELLS,
   RULES_MODES,
@@ -35,6 +37,7 @@ import {
   canShield,
 } from "./model.js";
 import { summariseSheet } from "./sheet.js";
+import { referenceUrlFor, summaryFor } from "./help.js";
 import { spellChoicesFor } from "./spells.js";
 import {
   cantripChoicesFor,
@@ -189,6 +192,8 @@ function Icon({ name = "sparkles", size = 22, ...props }) {
       </>
     ),
     chevron: <path d="m7 10 5 5 5-5" />,
+    chevronLeft: <path d="m15 6-6 6 6 6" />,
+    chevronRight: <path d="m9 6 6 6-6 6" />,
   };
   return (
     <svg
@@ -250,35 +255,26 @@ function ClassChoiceDetails({ characterClass }) {
   );
 }
 
-function DropdownInfoLink({ name }) {
+function ReferenceInfo({ name, info, referenceName = name }) {
   const edition = useContext(RulesEditionContext);
   if (!name) return null;
 
-  const searchEdition = edition === "5.5e" ? "5.5" : edition;
-  const query = new URLSearchParams({
-    q: `dnd ${searchEdition} ${name.toLowerCase()}`,
-  });
   return (
-    <a
-      className="info-control"
-      href={`https://www.google.com/search?${query}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Search Google for D&D ${edition} ${name} (opens in a new tab)`}
-      title={`Search Google for ${name}`}
-    >
-      <Icon name="info" size={18} />
-    </a>
+    <InfoDialog title={name} referenceName={referenceName}>
+      <p>{info ?? summaryFor(name, edition)}</p>
+    </InfoDialog>
   );
 }
 
 function InfoDialog({
   title,
   buttonLabel = `View ${title} details`,
+  referenceName = title,
   children,
 }) {
   const dialog = useRef(null);
   const titleId = useId();
+  const edition = useContext(RulesEditionContext);
 
   return (
     <>
@@ -295,10 +291,19 @@ function InfoDialog({
         <div className="info-dialog-heading">
           <h2 id={titleId}>{title}</h2>
           <form method="dialog">
-            <button type="submit">Close</button>
+            <button type="submit" aria-label="Close dialog">X</button>
           </form>
         </div>
         {children}
+        <a
+          className="info-dialog-reference"
+          href={referenceUrlFor(referenceName, edition)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Read more about ${referenceName} (opens in a new tab)`}
+        >
+          Read more <span aria-hidden="true">↗</span>
+        </a>
       </dialog>
     </>
   );
@@ -348,7 +353,11 @@ function NativeSelect({ id, label, value, options, onChange }) {
         </select>
         <Icon name="chevron" size={16} />
       </div>
-      <DropdownInfoLink name={selected?.searchName ?? selected?.name} />
+      <ReferenceInfo
+        name={selected?.name}
+        info={selected?.info}
+        referenceName={selected?.searchName ?? selected?.name}
+      />
     </div>
   );
 }
@@ -360,6 +369,7 @@ function ChoiceSelect({
   describedBy,
   options,
   showSelectedDetails = true,
+  selectedInfo,
   groupBy,
   compact = false,
   placeholder = "Choose a class",
@@ -516,8 +526,10 @@ function ChoiceSelect({
         </span>
         <Icon name="chevron" size={16} className={open ? "is-open" : ""} />
       </button>
-      <DropdownInfoLink
-        name={value ? (selected?.searchName ?? selected?.name) : undefined}
+      <ReferenceInfo
+        name={value ? selected?.name : undefined}
+        info={selectedInfo ?? selected?.info}
+        referenceName={selected?.searchName ?? selected?.name}
       />
       {open && (
         <ul
@@ -649,19 +661,16 @@ function EquipmentControls({ character, stats, onUpdate }) {
       </div>
       {character.weapon === "dualblades" && (
         <p className="inline-note">
-          <Icon name="info" size={16} />
           Both attacks are combined into 2d6 + DEX. This uses your bonus action.
         </p>
       )}
       {weapon.info && (
         <p className="inline-note">
-          <Icon name="info" size={16} />
           {weapon.info}
         </p>
       )}
       {initiateAttack && (
         <p className="inline-note">
-          <Icon name="info" size={16} />
           This {initiateAttack.initiateLabel} attack uses{" "}
           {ability.toUpperCase()}.
         </p>
@@ -848,7 +857,7 @@ function MagicControls({ character, innateSpells, onUpdate }) {
             {innateSpells.map((name) => (
               <div className="spell-reference" key={name}>
                 <SpellName name={name} />
-                <DropdownInfoLink name={name} />
+                <ReferenceInfo name={name} />
               </div>
             ))}
           </div>
@@ -957,10 +966,14 @@ function SheetSections({ character, stats, onUpdate }) {
   const renderFeatSlot = ({ feat, label, ancestry, castingAbility, initiateLabel }) => (
     <div className="feature-choice-controls" key={feat}>
       <div className="field-label compact-field">
-        <span>{ancestry ? `${stats.ancestry.name} · Origin feat` : label}</span>
+        <span>
+          {ancestry && <span className="sheet-item-detail">{stats.ancestry.name} · </span>}
+          {ancestry ? "Origin feat" : label}
+        </span>
         <ChoiceSelect
           label={label}
           value={character[feat]}
+          selectedInfo={ORIGIN_FEAT_INFO[character[feat]]}
           onChange={(name) => onUpdate({ [feat]: name })}
           options={[
             {
@@ -975,7 +988,10 @@ function SheetSections({ character, stats, onUpdate }) {
       </div>
       {character[castingAbility] && (
         <div className="field-label compact-field">
-          <span>{character[feat]} · Cast with</span>
+          <span>
+            <span className="sheet-item-detail">{character[feat]} · </span>
+            Cast with
+          </span>
           <ChoiceSelect
             label={`${initiateLabel} casting ability`}
             value={character[castingAbility]}
@@ -1011,7 +1027,10 @@ function SheetSections({ character, stats, onUpdate }) {
       {onUpdate && section.id === "traits" && ancestry.lineages && (
         <div className="feature-choice-controls">
           <div className="field-label compact-field">
-            <span>{ancestry.name} · {ancestry.lineageLabel}</span>
+            <span>
+              <span className="sheet-item-detail">{ancestry.name} · </span>
+              {ancestry.lineageLabel}
+            </span>
             <ChoiceSelect
               label={ancestry.lineageLabel}
               value={character.ancestryLineage}
@@ -1026,7 +1045,10 @@ function SheetSections({ character, stats, onUpdate }) {
           </div>
           {character.ancestryCastingAbility && (
             <div className="field-label compact-field">
-              <span>{ancestry.name} · Cast with</span>
+              <span>
+                <span className="sheet-item-detail">{ancestry.name} · </span>
+                Cast with
+              </span>
               <ChoiceSelect
                 label="Ancestry casting ability"
                 value={character.ancestryCastingAbility}
@@ -1049,7 +1071,10 @@ function SheetSections({ character, stats, onUpdate }) {
         character.ancestry === "other" &&
         section.id === "traits" && (
           <label className="field-label conditional-field">
-            <span>{ancestry.name} · Your ancestry</span>
+            <span>
+              <span className="sheet-item-detail">{ancestry.name} · </span>
+              Your ancestry
+            </span>
             <input
               value={character.otherAncestry}
               maxLength={120}
@@ -1067,10 +1092,14 @@ function SheetSections({ character, stats, onUpdate }) {
         hasMetamagic(character) &&
         character.metamagic.map((value, index) => (
           <div className="field-label compact-field" key={index}>
-            <span>{stats.characterClass.name} · Metamagic {index + 1}</span>
+            <span>
+              <span className="sheet-item-detail">{stats.characterClass.name} · </span>
+              Metamagic {index + 1}
+            </span>
             <ChoiceSelect
               label={`Metamagic ${index + 1}`}
               value={value}
+              selectedInfo={METAMAGIC_INFO[value]}
               onChange={(name) =>
                 onUpdate({
                   metamagic: character.metamagic.map((pick, slot) =>
@@ -1119,7 +1148,36 @@ function SheetSections({ character, stats, onUpdate }) {
   ));
 }
 
-function Summary({ character, stats, onExport }) {
+function HitPointCounter({ current, maximum, onChange }) {
+  return (
+    <div className="hp-counter">
+      <button
+        type="button"
+        className="hp-adjust"
+        aria-label="Decrease hit points"
+        disabled={current <= 0}
+        onClick={() => onChange(current - 1)}
+      >
+        <Icon name="chevronLeft" size={16} />
+      </button>
+      <strong>
+        <output aria-label="Current and maximum hit points">
+          {current}/{maximum}
+        </output>
+      </strong>
+      <button
+        type="button"
+        className="hp-adjust"
+        aria-label="Increase hit points"
+        onClick={() => onChange(current + 1)}
+      >
+        <Icon name="chevronRight" size={16} />
+      </button>
+    </div>
+  );
+}
+
+function Summary({ character, stats, onExport, onUpdate }) {
   const c = character;
   const { characterClass, ancestry } = stats;
   const ancestryName =
@@ -1149,10 +1207,11 @@ function Summary({ character, stats, onExport }) {
               <Icon name="heart" size={15} />
               Hit points
             </span>
-            <strong>
-              {stats.hp}
-              <small>HP</small>
-            </strong>
+            <HitPointCounter
+              current={stats.currentHp}
+              maximum={stats.hp}
+              onChange={(currentHp) => onUpdate({ currentHp })}
+            />
           </div>
           <div>
             <span className="stat-label">
@@ -1167,7 +1226,7 @@ function Summary({ character, stats, onExport }) {
           <div>
             <span className="stat-label">
               <Icon name="swords" size={15} />
-              {stats.save ? "Attack type" : "Attack bonus"}
+              Attack
             </span>
             <strong className="damage-stat">
               {stats.save || `1d20 + ${stats.attack}`}
@@ -1284,6 +1343,7 @@ function App() {
             ...character,
             summary: {
               hp: stats.hp,
+              currentHp: stats.currentHp,
               ac: stats.ac,
               attack: stats.save || `d20 ${signed(stats.attack)}`,
               damage: stats.damage,
@@ -1520,10 +1580,11 @@ function App() {
                     <Icon name="heart" size={15} />
                     Hit points
                   </span>
-                  <strong>
-                    {stats.hp}
-                    <small>HP</small>
-                  </strong>
+                  <HitPointCounter
+                    current={stats.currentHp}
+                    maximum={stats.hp}
+                    onChange={(currentHp) => update({ currentHp })}
+                  />
                 </div>
                 <div>
                   <span className="stat-label">
@@ -1538,7 +1599,7 @@ function App() {
                 <div>
                   <span className="stat-label">
                     <Icon name="swords" size={15} />
-                    {stats.save ? "Attack type" : "Attack bonus"}
+                    Attack
                   </span>
                   <strong className="damage-stat">
                     {stats.save || `1d20 + ${stats.attack}`}
@@ -1607,7 +1668,7 @@ function App() {
             <details className="rules-details">
               <summary>
                 <span>
-                  <Icon name="info" size={18} />A note on these rules
+                  <Icon name="book" size={18} />A note on these rules
                 </span>
                 <Icon name="chevron" size={16} />
               </summary>
@@ -1962,6 +2023,7 @@ function App() {
             character={character}
             stats={stats}
             onExport={exportCharacter}
+            onUpdate={update}
           />
         </div>
         <footer className="site-footer">

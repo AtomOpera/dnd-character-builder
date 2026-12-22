@@ -30,6 +30,70 @@ test('new characters default to Simplified and saved rules editions are retained
   }
 });
 
+test('new and older saved characters start at full HP for their calculated maximum', () => {
+  for (const { id: classId } of CLASSES) for (const level of [1, 2]) {
+    const character = normaliseCharacter({ classId, level, ancestry: 'dwarf', edition: '5.5e', originFeat: 'Tough', abilities: { con: 2 } });
+    const stats = calculate(character);
+    assert.equal(character.currentHp, stats.hp, `${classId}/${level}`);
+    assert.equal(stats.currentHp, stats.hp);
+    assert.deepEqual(normaliseCharacter(JSON.parse(JSON.stringify(character))), character);
+  }
+  const lowHp = build({ classId: 'wizard', abilities: { con: -9 } });
+  assert.equal(lowHp.currentHp, 1);
+});
+
+test('current HP saves below or above the maximum and does not change other stats', () => {
+  const full = build({ abilities: { con: 1 } });
+  const original = calculate(full);
+  for (const currentHp of [0, 3, original.hp, original.hp + 5]) {
+    const character = updateCharacter(full, { currentHp });
+    const saved = normaliseCharacter(JSON.parse(JSON.stringify(character)));
+    assert.equal(saved.currentHp, currentHp);
+    const stats = calculate(saved);
+    assert.equal(stats.currentHp, currentHp);
+    for (const key of ['hp', 'ac', 'attack', 'damage']) assert.equal(stats[key], original[key]);
+  }
+});
+
+test('HP can exceed the maximum, cannot fall below zero, and rejects corrupt saved values', () => {
+  const character = build();
+  assert.equal(updateCharacter(character, { currentHp: -1 }).currentHp, 0);
+  assert.equal(updateCharacter(character, { currentHp: character.currentHp + 1 }).currentHp, character.currentHp + 1);
+  const damaged = updateCharacter(character, { currentHp: character.currentHp - 1 });
+  assert.equal(damaged.currentHp, character.currentHp - 1);
+  assert.equal(updateCharacter(damaged, { currentHp: damaged.currentHp + 1 }).currentHp, character.currentHp);
+  for (const currentHp of [null, undefined, '3', NaN, Infinity, 1.5]) {
+    const saved = build({ currentHp });
+    assert.equal(saved.currentHp, calculate(saved).hp);
+  }
+});
+
+test('maximum HP changes preserve damage or bonus HP and unrelated edits preserve current HP', () => {
+  const full = build({ edition: '5.5e', abilities: { con: 1 } });
+  const wounded = updateCharacter(full, { currentHp: full.currentHp - 3 });
+  const boosted = updateCharacter(full, { currentHp: full.currentHp + 5 });
+  for (const patch of [
+    { level: 2 }, { classId: 'wizard' }, { ancestry: 'dwarf' },
+    { abilities: { ...full.abilities, con: 3 } }, { originFeat: 'Tough' }, { humanOriginFeat: 'Tough' },
+  ]) {
+    const healthy = updateCharacter(full, patch);
+    assert.equal(healthy.currentHp, calculate(healthy).hp);
+    const changed = updateCharacter(wounded, patch);
+    assert.equal(changed.currentHp, calculate(changed).hp - 3, JSON.stringify(patch));
+    assert.deepEqual(normaliseCharacter(JSON.parse(JSON.stringify(changed))), changed);
+    const withBonus = updateCharacter(boosted, patch);
+    assert.equal(withBonus.currentHp, calculate(withBonus).hp + 5, JSON.stringify(patch));
+    assert.deepEqual(normaliseCharacter(JSON.parse(JSON.stringify(withBonus))), withBonus);
+  }
+  for (const patch of [{ name: 'Rowan' }, { notes: 'Camped by the river.' }, { weapon: 'longsword' }, { style: 'dueling' }]) {
+    assert.equal(updateCharacter(wounded, patch).currentHp, wounded.currentHp);
+    assert.equal(updateCharacter(boosted, patch).currentHp, boosted.currentHp);
+  }
+  const lowerMaximum = updateCharacter(wounded, { abilities: { ...full.abilities, con: -9 } });
+  assert.equal(lowerMaximum.currentHp, 0);
+  assert.equal(updateCharacter(wounded, { level: 2, currentHp: 2 }).currentHp, 2);
+});
+
 test('fighter starts with a Crossbow and Archery and can choose Dueling', () => {
   const fighter = build();
   const stats = calculate(fighter);
