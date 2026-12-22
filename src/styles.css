@@ -2959,11 +2959,13 @@ textarea {
   .form-section:has(> .ability-grid) .section-heading p,
   .builder-sheet-sections .field-label,
   .builder-sheet-sections .toggle-label,
-  .builder-sheet-sections .spell-section-label {
+  .builder-sheet-sections .spell-section-label,
+  .sheet-label {
     color: #555;
     font-size: 13px;
     line-height: 18px;
     font-weight: 400;
+    letter-spacing: 0;
   }
 
   .builder-sheet-sections .field-label input,
@@ -2999,7 +3001,9 @@ textarea {
   }
 
   .builder-sheet-sections .sheet-section--traits .field-label,
-  .builder-sheet-sections .sheet-section--traits .sheet-item-detail {
+  .builder-sheet-sections .sheet-section--traits .sheet-item-detail,
+  .builder-sheet-sections .sheet-section--equipment .field-label,
+  .builder-sheet-sections .sheet-section--equipment .toggle-label {
     font-size: 14px;
     line-height: 20px;
   }
@@ -3083,7 +3087,11 @@ textarea {
   .builder-sheet-sections .sheet-section--traits .field-label,
   .builder-sheet-sections .sheet-section--traits .field-label input,
   .builder-sheet-sections .sheet-section--traits .choice-select-trigger,
-  .builder-sheet-sections .sheet-section--traits .choice-select-trigger .choice-option-copy > strong {
+  .builder-sheet-sections .sheet-section--traits .choice-select-trigger .choice-option-copy > strong,
+  .builder-sheet-sections .sheet-section--equipment .field-label,
+  .builder-sheet-sections .sheet-section--equipment .choice-select-trigger,
+  .builder-sheet-sections .sheet-section--equipment .choice-select-trigger .choice-option-copy > strong,
+  .builder-sheet-sections .sheet-section--equipment .toggle-label:not(.disabled) {
     color: #000;
   }
 
@@ -3132,6 +3140,19 @@ textarea {
     font-size: 14px;
     line-height: 20px;
     overflow-wrap: anywhere;
+  }
+
+  .builder-sheet-sections .ancestry-magic-row {
+    column-gap: 32px;
+  }
+
+  .builder-sheet-sections .ancestry-magic-row .spell-reference {
+    min-height: 32px;
+    padding-inline-start: 0;
+  }
+
+  .ancestry-magic-row .spell-reference > .sheet-label {
+    white-space: nowrap;
   }
 
   .builder-sheet-sections .spell-count-row {

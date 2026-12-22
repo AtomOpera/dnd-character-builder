@@ -578,7 +578,7 @@ function EquipmentControls({ character, stats, onUpdate }) {
     <>
       <div className="equipment-grid">
         <div className="field-label compact-field">
-          <span>{ATTACK_LABEL}</span>
+          <span className="sheet-label">{ATTACK_LABEL}</span>
           <ChoiceSelect
             label={ATTACK_LABEL}
             value={character.weapon}
@@ -596,7 +596,7 @@ function EquipmentControls({ character, stats, onUpdate }) {
         {hasStyle(character) && (
           <div>
             <div className="field-label compact-field">
-              <span>Fighting style</span>
+              <span className="sheet-label">Fighting style</span>
               <ChoiceSelect
                 label="Fighting style"
                 value={character.style}
@@ -847,15 +847,16 @@ function MagicControls({ character, innateSpells, onUpdate }) {
       )}
       {innateSpells.length > 0 && (
         <section
-          className="spell-row magic-source-row"
+          className="spell-row magic-source-row ancestry-magic-row"
           aria-labelledby={ancestryMagicHeading}
         >
           <span id={ancestryMagicHeading} className="spell-section-label">
             Ancestry magic
           </span>
           <div className="cantrip-options">
-            {innateSpells.map((name) => (
-              <div className="spell-reference" key={name}>
+            {innateSpells.map(({ name, kind }) => (
+              <div className="spell-reference" key={`${kind}-${name}`}>
+                <span className="sheet-label">{kind} · </span>
                 <SpellName name={name} />
                 <ReferenceInfo name={name} />
               </div>
@@ -899,7 +900,10 @@ function SheetSections({ character, stats, onUpdate }) {
   const sections = summariseSheet(character, stats);
   const featSlots = originFeatSlotsFor(character);
   const { ancestry, ancestryMagic } = stats;
-  const innateSpells = [...ancestryMagic.cantrips, ...ancestryMagic.spells];
+  const innateSpells = [
+    ...ancestryMagic.cantrips.map((name) => ({ name, kind: "Cantrip" })),
+    ...ancestryMagic.spells.map((name) => ({ name, kind: "Spell" })),
+  ];
   const showElfCantrip = Boolean(onUpdate && character.ancestry === "elf");
   const showMagicControls = Boolean(
     onUpdate &&
@@ -940,7 +944,7 @@ function SheetSections({ character, stats, onUpdate }) {
         {items.map((item) => (
           <li key={item.id}>
             {item.source && (
-              <span className="sheet-item-detail">{item.source} · </span>
+              <span className="sheet-label">{item.source} · </span>
             )}
             <SpellName name={item.text} />
             {item.detail && (!onUpdate || item.id !== "metamagic") && (
@@ -967,7 +971,7 @@ function SheetSections({ character, stats, onUpdate }) {
     <div className="feature-choice-controls" key={feat}>
       <div className="field-label compact-field">
         <span>
-          {ancestry && <span className="sheet-item-detail">{stats.ancestry.name} · </span>}
+          {ancestry && <span className="sheet-label">{stats.ancestry.name} · </span>}
           {ancestry ? "Origin feat" : label}
         </span>
         <ChoiceSelect
@@ -989,7 +993,7 @@ function SheetSections({ character, stats, onUpdate }) {
       {character[castingAbility] && (
         <div className="field-label compact-field">
           <span>
-            <span className="sheet-item-detail">{character[feat]} · </span>
+            <span className="sheet-label">{character[feat]} · </span>
             Cast with
           </span>
           <ChoiceSelect
@@ -1028,7 +1032,7 @@ function SheetSections({ character, stats, onUpdate }) {
         <div className="feature-choice-controls">
           <div className="field-label compact-field">
             <span>
-              <span className="sheet-item-detail">{ancestry.name} · </span>
+              <span className="sheet-label">{ancestry.name} · </span>
               {ancestry.lineageLabel}
             </span>
             <ChoiceSelect
@@ -1046,7 +1050,7 @@ function SheetSections({ character, stats, onUpdate }) {
           {character.ancestryCastingAbility && (
             <div className="field-label compact-field">
               <span>
-                <span className="sheet-item-detail">{ancestry.name} · </span>
+                <span className="sheet-label">{ancestry.name} · </span>
                 Cast with
               </span>
               <ChoiceSelect
@@ -1072,7 +1076,7 @@ function SheetSections({ character, stats, onUpdate }) {
         section.id === "traits" && (
           <label className="field-label conditional-field">
             <span>
-              <span className="sheet-item-detail">{ancestry.name} · </span>
+              <span className="sheet-label">{ancestry.name} · </span>
               Your ancestry
             </span>
             <input
@@ -1093,7 +1097,7 @@ function SheetSections({ character, stats, onUpdate }) {
         character.metamagic.map((value, index) => (
           <div className="field-label compact-field" key={index}>
             <span>
-              <span className="sheet-item-detail">{stats.characterClass.name} · </span>
+              <span className="sheet-label">{stats.characterClass.name} · </span>
               Metamagic {index + 1}
             </span>
             <ChoiceSelect
